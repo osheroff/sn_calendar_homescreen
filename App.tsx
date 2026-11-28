@@ -15,6 +15,15 @@ import {
 } from 'react-native';
 import { PluginManager } from 'sn-plugin-lib';
 
+async function getPermissions() {
+  const permission = 'plugin.permission.FILE:WRITE';
+  const status = await PluginManager.hasPermission(permission);
+  if ( status == 0 ) {
+    return await PluginManager.requestPermission(permission, "gimme perms");
+  }
+  return status;
+}
+
 /**
  * Plugin View
  * Displays Hello World text in the center of the screen
@@ -25,6 +34,8 @@ function App(): React.JSX.Element {
   const handleClose = () => {
     PluginManager.closePluginView();
   };
+
+  getPermissions();
 
   return (
     <View style={styles.container}>
