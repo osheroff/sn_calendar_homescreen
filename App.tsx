@@ -15,14 +15,26 @@ import {
   View,
   Pressable,
   Button,
+  Image,
 } from 'react-native';
 import { PluginManager } from 'sn-plugin-lib';
 import LockScreenBridge from './specs/NativeLockScreenBridge'
-import { authorize, refresh } from 'react-native-app-auth';
+import { log } from './src/util';
+import { useRefreshToken } from './src/google';
 
-function log(message: string, object?: any) {
-  console.log(`sn_calendar_homescreen ${message}`, object)
+async function getPermissions() {
+  const permissions = [
+    'plugin.permission.FILE:READ',
+    'plugin.permission.FILE:WRITE',
+  ];
+  for (const permission of permissions) {
+    const status = await PluginManager.hasPermission(permission);
+    if (status == 0) {
+      await PluginManager.requestPermission(permission, 'gimme perms');
+    }
+  }
 }
+
 
 
 /**
@@ -36,41 +48,6 @@ function App(): React.JSX.Element {
     log("closing")
     PluginManager.closePluginView();
   };
-
-  async function getPermissions() {
-    const permissions = [
-      'plugin.permission.FILE:READ',
-      'plugin.permission.FILE:WRITE',
-    ];
-    for (const permission of permissions) {
-      const status = await PluginManager.hasPermission(permission);
-      if (status == 0) {
-        await PluginManager.requestPermission(permission, 'gimme perms');
-      }
-    }
-  }
-
-  async function googleLogin() {
-    const GOOGLE_OAUTH_APP_GUID = '234957463934-e8q3vqkcdat69fqld2n9i2v5do8len4o';
-    const config = {
-      issuer: 'https://accounts.google.com',
-      clientId: `${GOOGLE_OAUTH_APP_GUID}.apps.googleusercontent.com`,
-      redirectUrl: `com.googleusercontent.apps.${GOOGLE_OAUTH_APP_GUID}:/oauth2redirect/google`,
-      scopes: ['openid', 'profile', 'https://www.googleapis.com/auth/calendar.readonly'],
-    };
-
-    // Log in to get an authentication token
-    const authState = await authorize(config);
-
-    /*
-    const refreshedState = await refresh(config, {
-      refreshToken: authState.refreshToken,
-    });
-    */
-
-    return authState.refreshToken
-  }
-
 
   async function copyPNG() {
     console.log("hey, LockScreenBridge is", LockScreenBridge)
@@ -90,8 +67,21 @@ function App(): React.JSX.Element {
     console.log('file is written');
   }
 
+  const logo = require("./assets/sn_calendar_logo.png")
+
+  const refreshToken = useRefreshToken()
+
   return (
     <View style={styles.container}>
+      <View style={styles.header}>
+        <Image src={logo} style={styles.headerImage}></Image>
+        <Text style={styles.headerText}>
+            Supernote Calendar Lockscreen
+        </Text>
+      </View>
+      <View>
+        <Text>Refresh token: {refreshToken}</Text>
+      </View>
       <Pressable style={styles.closeButton} onPress={handleClose}>
         <Text style={[styles.closeText, {color: isDarkMode ? '#ffffff' : '#000000'}]}>✕</Text>
       </Pressable>
@@ -109,9 +99,19 @@ function App(): React.JSX.Element {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
     backgroundColor: '#ffffff',
+  },
+  header: {
+    flex: 1
+  },
+  headerImage: {
+    width: "5em"
+  },
+  headerText: {
+    fontSize: 40,
+    fontWeight: "bold",
+    textAlign: "center",
+    flexGrow: 1
   },
   closeButton: {
     position: 'absolute',
