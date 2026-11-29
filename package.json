@@ -11,10 +11,11 @@
   },
   "dependencies": {
     "react": "^19.3.0",
-    "react-native": "^0.88.0",
+    "react-native": "^0.88.1",
     "react-native-app-auth": "^9.1.0",
     "react-native-fs": "^2.20.0",
-    "sn-plugin-lib": "^0.1.19"
+    "react-native-keychain": "^11.0.0",
+    "sn-plugin-lib": "^0.2.3"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
@@ -23,10 +24,10 @@
     "@react-native-community/cli": "18.0.0",
     "@react-native-community/cli-platform-android": "18.0.0",
     "@react-native-community/cli-platform-ios": "18.0.0",
-    "@react-native/babel-preset": "0.79.2",
-    "@react-native/eslint-config": "0.79.2",
-    "@react-native/metro-config": "0.79.2",
-    "@react-native/typescript-config": "0.79.2",
+    "@react-native/babel-preset": "^0.88.1",
+    "@react-native/eslint-config": "^0.88.1",
+    "@react-native/metro-config": "^0.88.1",
+    "@react-native/typescript-config": "^0.88.1",
     "@types/jest": "^29.5.13",
     "@types/react": "^19.0.0",
     "@types/react-test-renderer": "^19.0.0",
