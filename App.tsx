@@ -4,7 +4,7 @@
  * @format
  */
 
-import React from 'react';
+import React, {useEffect, useState} from 'react';
 import RNFS from 'react-native-fs';
 
 import {
@@ -17,25 +17,25 @@ import {
   Button,
   Image,
 } from 'react-native';
-import { PluginManager } from 'sn-plugin-lib';
-import LockScreenBridge from './specs/NativeLockScreenBridge'
-import { log } from './src/util';
-import { useRefreshToken } from './src/google';
+import {PluginManager} from 'sn-plugin-lib';
+import LockScreenBridge from './specs/NativeLockScreenBridge';
+import {log} from './src/util';
+import {useGoogleLogin, useRefreshToken} from './src/google';
 
 async function getPermissions() {
-  const permissions = [
-    'plugin.permission.FILE:READ',
-    'plugin.permission.FILE:WRITE',
-  ];
+  const permissions = ['plugin.permission.INTERNET'];
   for (const permission of permissions) {
     const status = await PluginManager.hasPermission(permission);
     if (status == 0) {
-      await PluginManager.requestPermission(permission, 'gimme perms');
+      const request = await PluginManager.requestPermission(
+        permission,
+        'gimme perms',
+      );
+      if (request == 0) return false;
     }
   }
+  return true;
 }
-
-
 
 /**
  * Plugin View
@@ -45,53 +45,65 @@ function App(): React.JSX.Element {
   const isDarkMode = useColorScheme() === 'dark';
 
   const handleClose = () => {
-    log("closing")
+    log('closing');
     PluginManager.closePluginView();
   };
 
   async function copyPNG() {
-    console.log("hey, LockScreenBridge is", LockScreenBridge)
-    const r1 = await LockScreenBridge?.setLockScreen("hi there!")
-    log(r1 ?? "Nothing")
-    await getPermissions()
+    console.log('hey, LockScreenBridge is', LockScreenBridge);
+    const r1 = await LockScreenBridge?.setLockScreen('hi there!');
+    log(r1 ?? 'Nothing');
+    await getPermissions();
 
     //const result = await RNFS.readDir("/sdcard/MyStyle");
-    const result = await RNFS.readDir("/data/user/0/com.ratta.settings/files/");
-    console.log("result", result)
-    return
+    const result = await RNFS.readDir('/data/user/0/com.ratta.settings/files/');
+    console.log('result', result);
+    return;
 
-    const pngs = result.filter(f => f.path.endsWith(".png"));
+    const pngs = result.filter(f => f.path.endsWith('.png'));
     const randomPNG = pngs[Math.floor(Math.random() * pngs.length)];
 
-    await RNFS.copyFile(randomPNG.path, "/sdcard/MyStyle/test-home.png")
+    await RNFS.copyFile(randomPNG.path, '/sdcard/MyStyle/test-home.png');
     console.log('file is written');
   }
 
-  const logo = require("./assets/sn_calendar_logo.png")
+  const [refreshToken, _] = useRefreshToken();
+  const googleLogin = useGoogleLogin();
 
-  const refreshToken = useRefreshToken()
+  const [hasPermissions, setHasPermissions] = useState<boolean | undefined>();
+
+  async function doLogin() {
+    const permissions = await getPermissions();
+    setHasPermissions(permissions);
+    if (!permissions) {
+      return;
+    }
+    await googleLogin();
+  }
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Image src={logo} style={styles.headerImage}></Image>
-        <Text style={styles.headerText}>
-            Supernote Calendar Lockscreen
-        </Text>
-      </View>
-      <View>
-        <Text>Refresh token: {refreshToken}</Text>
-      </View>
       <Pressable style={styles.closeButton} onPress={handleClose}>
-        <Text style={[styles.closeText, {color: isDarkMode ? '#ffffff' : '#000000'}]}>✕</Text>
+        <Text
+          style={[
+            styles.closeText,
+            {color: isDarkMode ? '#ffffff' : '#000000'},
+          ]}>
+          ✕
+        </Text>
       </Pressable>
-      <StatusBar
-        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
-        backgroundColor={isDarkMode ? '#000000' : '#ffffff'}
-      />
-      <Pressable onPress={() => copyPNG()}>
-        <Text style={[styles.closeText, {color: isDarkMode ? '#ffffff' : '#000000'}]}>Press this</Text>
-      </Pressable>
+      <View style={styles.header}>
+        <Image
+          source={require('./assets/sn_calendar_logo.png')}
+          style={styles.headerImage}></Image>
+        <Text style={styles.headerText}>Supernote Calendar Lockscreen</Text>
+      </View>
+      <View style={{flex: 1}}>
+        <Text>Refresh token: {refreshToken}</Text>
+        <View style={{height: 30}}>
+          <Button onPress={() => doLogin()} title="Press Me" />
+        </View>
+      </View>
     </View>
   );
 }
@@ -100,18 +112,21 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#ffffff',
+    padding: 50,
   },
   header: {
-    flex: 1
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   headerImage: {
-    width: "5em"
+    width: 50,
+    height: 50
   },
   headerText: {
-    fontSize: 40,
-    fontWeight: "bold",
-    textAlign: "center",
-    flexGrow: 1
+    fontSize: 35,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    flexGrow: 1,
   },
   closeButton: {
     position: 'absolute',

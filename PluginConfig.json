@@ -7,5 +7,5 @@
   "pluginID": "k6zmjfyy8nv8uja3",
   "pluginKey": "sn_calendar_homescreen",
   "jsMainPath": "index",
-  "uses-permissions": ["plugin.permission.FILE:WRITE", "plugin.permission.FILE:READ"]
+  "uses-permissions": ["plugin.permission.INTERNET"]
 }
