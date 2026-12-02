@@ -1,11 +1,11 @@
 {
-  "name": "sn_calendar_homescreen",
+  "name": "SnCalendarHomescreen",
   "desc": "",
   "iconPath": "",
   "versionName": "0.0.1",
   "versionCode": "1",
   "pluginID": "k6zmjfyy8nv8uja3",
-  "pluginKey": "sn_calendar_homescreen",
+  "pluginKey": "SnCalendarHomescreen",
   "jsMainPath": "index",
   "uses-permissions": ["plugin.permission.INTERNET"]
 }

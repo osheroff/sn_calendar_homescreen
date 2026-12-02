@@ -19,23 +19,9 @@ import {
 } from 'react-native';
 import {PluginManager} from 'sn-plugin-lib';
 import LockScreenBridge from './specs/NativeLockScreenBridge';
-import {log} from './src/util';
+import {getPermissions, log} from './src/util';
 import {useGoogleLogin, useRefreshToken} from './src/google';
-
-async function getPermissions() {
-  const permissions = ['plugin.permission.INTERNET'];
-  for (const permission of permissions) {
-    const status = await PluginManager.hasPermission(permission);
-    if (status == 0) {
-      const request = await PluginManager.requestPermission(
-        permission,
-        'gimme perms',
-      );
-      if (request == 0) return false;
-    }
-  }
-  return true;
-}
+import DeviceAuth from './src/DeviceAuth';
 
 /**
  * Plugin View
@@ -67,7 +53,7 @@ function App(): React.JSX.Element {
     console.log('file is written');
   }
 
-  const [refreshToken, _] = useRefreshToken();
+  const [refreshToken, setRefreshToken] = useRefreshToken();
   const googleLogin = useGoogleLogin();
 
   const [hasPermissions, setHasPermissions] = useState<boolean | undefined>();
@@ -81,6 +67,7 @@ function App(): React.JSX.Element {
     await googleLogin();
   }
 
+  log('activity', LockScreenBridge.currentActivity());
   return (
     <View style={styles.container}>
       <Pressable style={styles.closeButton} onPress={handleClose}>
@@ -99,10 +86,10 @@ function App(): React.JSX.Element {
         <Text style={styles.headerText}>Supernote Calendar Lockscreen</Text>
       </View>
       <View style={{flex: 1}}>
-        <Text>Refresh token: {refreshToken}</Text>
-        <View style={{height: 30}}>
-          <Button onPress={() => doLogin()} title="Press Me" />
-        </View>
+        <DeviceAuth
+          refreshToken={refreshToken}
+          setRefreshToken={setRefreshToken}
+        />
       </View>
     </View>
   );
@@ -120,7 +107,7 @@ const styles = StyleSheet.create({
   },
   headerImage: {
     width: 50,
-    height: 50
+    height: 50,
   },
   headerText: {
     fontSize: 35,

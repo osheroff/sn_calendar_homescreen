@@ -14,26 +14,7 @@ PluginManager.init();
 
 PluginManager.registerButton(1, ['NOTE', 'DOC'], {
   id: 100,
-  name: 'Side Button',
-  icon: Image.resolveAssetSource(
-    require('./assets/icon.png'),
-  ).uri,
-  showType: 1,
-});
-
-PluginManager.registerButton(2, ['NOTE', 'DOC'], {
-  id: 200,
-  name: 'Lasso Button',
-  icon: Image.resolveAssetSource(
-    require('./assets/icon.png'),
-  ).uri,
-  editDataTypes: [0, 1, 2, 3, 4],
-  showType: 1,
-});
-
-PluginManager.registerButton(3, ['NOTE', 'DOC'], {
-  id: 300,
-  name: 'Selection Button',
+  name: 'Calendar-Lock Setup',
   icon: Image.resolveAssetSource(
     require('./assets/icon.png'),
   ).uri,
