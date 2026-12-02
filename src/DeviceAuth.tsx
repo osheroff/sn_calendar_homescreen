@@ -27,6 +27,7 @@ const config = {
 // 10 minutes
 const POLL_AUTH_TIMEOUT = 10 * 60 * 1000;
 
+
 export default function DeviceAuth({
   refreshToken,
   setRefreshToken,
@@ -39,56 +40,57 @@ export default function DeviceAuth({
     DeviceOAuthResponse | undefined
   >();
 
-
   const doPoll = async () => {
-    if ( deviceResponse === undefined ) {
-      return
-    }
-
-    if ( firstPoll === undefined ) {
-      setFirstPoll(new Date().getMilliseconds())
-    } else if (new Date().getMilliseconds() - firstPoll > POLL_AUTH_TIMEOUT) {
-      setDeviceResponse(undefined)
-    }
-
-
-    log("polling...")
-    const results = await fetch('https://oauth2.googleapis.com/token', {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          client_id: config.clientId,
-          client_secret: config.clientSecret,
-          device_code: deviceResponse?.device_code,
-          grant_type: 'urn:ietf:params:oauth:grant-type:device_code'
-        }),
-    })
-
-    const json = await results.json()
-
-    if ( json['error'] == 'authorization_pending' ) {
-      setTimeout(doPoll, deviceResponse.interval * 1000)
-    } else if ( json['error'] ) {
-      setError(json['error_description']);
-      setFirstPoll(undefined)
-    } else {
-      log("got refresh token!", json['refresh_token'])
-      setRefreshToken(json['refresh_token'])
-      setDeviceResponse(undefined)
-      setFirstPoll(undefined)
-    }
-  }
-
-  const pollForAuth = useEffect(() => {
-    if ((!deviceResponse) || refreshToken || firstPoll) {
+    if (deviceResponse === undefined) {
       return;
     }
 
-    log("enter polling")
-    doPoll()
+    if (firstPoll === undefined) {
+      setFirstPoll(new Date().getMilliseconds());
+    } else if (new Date().getMilliseconds() - firstPoll > POLL_AUTH_TIMEOUT) {
+      setError('Timed out waiting for auth');
+      setDeviceResponse(undefined);
+      return;
+    }
+
+    log('polling...');
+    const results = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        client_id: config.clientId,
+        client_secret: config.clientSecret,
+        device_code: deviceResponse?.device_code,
+        grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
+      }),
+    });
+
+    const json = await results.json();
+
+    if (json['error'] == 'authorization_pending') {
+      setTimeout(doPoll, deviceResponse.interval * 1000);
+    } else if (json['error']) {
+      setError(json['error_description']);
+      setFirstPoll(undefined);
+      setDeviceResponse(undefined);
+    } else {
+      log('got refresh token!', json['refresh_token']);
+      setRefreshToken(json['refresh_token']);
+      setDeviceResponse(undefined);
+      setFirstPoll(undefined);
+    }
+  };
+
+  const pollForAuth = useEffect(() => {
+    if (!deviceResponse || refreshToken || firstPoll) {
+      return;
+    }
+
+    log('enter polling loop ');
+    doPoll();
   }, [deviceResponse, refreshToken, firstPoll]);
 
   const doLogin = useCallback(async () => {
@@ -127,35 +129,40 @@ export default function DeviceAuth({
         <Text>Loading...</Text>
       </View>
     );
-  } else if (deviceResponse === undefined) {
-    return (
-      <View>
-        <Button onPress={() => doLogin()} title="Press Me" />
-      </View>
-    );
-  } else if (refreshToken === undefined) {
-    return (
-      <View style={{justifyContent: 'center'}}>
-        <Text style={styles.headerText}>Scan this QR code</Text>
-        <View style={{padding: 16, height: '33%', alignItems: 'center'}}>
-          <QRCode value={deviceResponse.verification_url} />
-          <Text style={styles.headerText}>
-            And enter the code: {deviceResponse.user_code}
-          </Text>
-        </View>
-      </View>
-    );
-  } else {
+  } else if (refreshToken) {
     return (
       <View>
         <Text>{refreshToken}</Text>
       </View>
-    )
+    );
+  } else if (deviceResponse === undefined) {
+    return (
+      <View style={styles.button}>
+        <Button onPress={() => doLogin()} title="Authorize Access to Google Calendar" />
+      </View>
+    );
+  } else {
+    return (
+      <View style={{padding: 16, height: '33%', alignItems: 'center'}}>
+        <Text style={styles.headerText}>Scan this QR code</Text>
+        <QRCode value={deviceResponse.verification_url} />
+        <Text style={styles.headerText}>
+          And enter the code: {deviceResponse.user_code}
+        </Text>
+      </View>
+    );
   }
 }
 
 const styles = StyleSheet.create({
   headerText: {
     fontSize: 40,
+    margin: 20
+  },
+  button: {
+    height: 100,
+    width: 500,
+    flex: 1,
+    alignItems: 'center'
   },
 });

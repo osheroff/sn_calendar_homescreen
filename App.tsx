@@ -91,6 +91,12 @@ function App(): React.JSX.Element {
           setRefreshToken={setRefreshToken}
         />
       </View>
+      <View style={{justifyContent: 'flex-end'}}>
+          {
+          refreshToken &&
+            <Button onPress= { () => setRefreshToken(undefined) } title="Sign Out"/>
+          }
+      </View>
     </View>
   );
 }
