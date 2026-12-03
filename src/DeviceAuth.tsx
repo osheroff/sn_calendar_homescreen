@@ -1,5 +1,5 @@
-import React, {useCallback, useEffect, useState} from 'react';
-import {Button, StyleSheet, Text, View} from 'react-native';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
+import {Button, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import {getPermissions, log} from './util';
 import QRCode from 'react-qr-code';
 
@@ -16,6 +16,13 @@ type DeviceOAuthResponse = {
   verification_url: string;
 };
 
+type DeviceAuthBodyProps = {
+  isLoading: boolean;
+  refreshToken?: string;
+  deviceResponse?: DeviceOAuthResponse;
+  doLogin: () => void;
+};
+
 const GOOGLE_OAUTH_APP_GUID = '234957463934-mlvh9qf06lrnad6taj1g0csuo5u3j7br';
 const config = {
   issuer: 'https://accounts.google.com',
@@ -27,34 +34,62 @@ const config = {
 // 10 minutes
 const POLL_AUTH_TIMEOUT = 10 * 60 * 1000;
 
+function DeviceAuthBody({
+  isLoading,
+  refreshToken,
+  deviceResponse,
+  doLogin,
+}: DeviceAuthBodyProps) {
+  if (refreshToken) {
+    return <Text>{refreshToken}</Text>;
+  } else if (deviceResponse === undefined) {
+    return (
+      <TouchableOpacity onPress={doLogin} style={styles.button}>
+        <Text style={styles.buttonText}>
+          {isLoading ? '...' : 'Login to Google Calendar'}
+        </Text>
+      </TouchableOpacity>
+    );
+  } else {
+    return (
+      <>
+        <Text style={styles.headerText}>Login with this QR</Text>
+        <QRCode value={deviceResponse.verification_url} />
+        <Text style={styles.headerText}>Code: {deviceResponse.user_code}</Text>
+      </>
+    );
+  }
+}
 
 export default function DeviceAuth({
   refreshToken,
   setRefreshToken,
 }: DeviceAuthProps): React.JSX.Element {
   const [isLoading, setIsLoading] = useState(false);
-  const [firstPoll, setFirstPoll] = useState<number>();
   const [error, setError] = useState<string>();
 
   const [deviceResponse, setDeviceResponse] = useState<
     DeviceOAuthResponse | undefined
   >();
 
-  const doPoll = async () => {
+  const onError = (error: string) => {
+    setDeviceResponse(undefined);
+    console.log(error);
+    setError(error);
+  }
+
+  const pollForToken = async (firstPoll: number, deviceResponse: DeviceOAuthResponse) => {
     if (deviceResponse === undefined) {
       return;
     }
 
-    if (firstPoll === undefined) {
-      setFirstPoll(new Date().getMilliseconds());
-    } else if (new Date().getMilliseconds() - firstPoll > POLL_AUTH_TIMEOUT) {
-      setError('Timed out waiting for auth');
+    if (Date.now() - firstPoll > POLL_AUTH_TIMEOUT) {
+      setError('Timed out waiting for login');
       setDeviceResponse(undefined);
       return;
     }
 
-    log('polling...');
-    const results = await fetch('https://oauth2.googleapis.com/token', {
+    const result = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
       headers: {
         Accept: 'application/json',
@@ -68,38 +103,33 @@ export default function DeviceAuth({
       }),
     });
 
-    const json = await results.json();
+    if (result.status != 200 && result.status != 428) {
+      onError("Network or other error");
+      return;
+    }
+
+    const json = await result.json();
 
     if (json['error'] == 'authorization_pending') {
-      setTimeout(doPoll, deviceResponse.interval * 1000);
+      setTimeout(() => pollForToken(firstPoll, deviceResponse), deviceResponse.interval * 1000);
     } else if (json['error']) {
-      setError(json['error_description']);
-      setFirstPoll(undefined);
-      setDeviceResponse(undefined);
+      onError(json['error_description'])
     } else {
       log('got refresh token!', json['refresh_token']);
       setRefreshToken(json['refresh_token']);
       setDeviceResponse(undefined);
-      setFirstPoll(undefined);
     }
   };
 
-  const pollForAuth = useEffect(() => {
-    if (!deviceResponse || refreshToken || firstPoll) {
-      return;
-    }
-
-    log('enter polling loop ');
-    doPoll();
-  }, [deviceResponse, refreshToken, firstPoll]);
-
-  const doLogin = useCallback(async () => {
+  const doLogin = async () => {
     const permissions = await getPermissions();
     if (!permissions) {
       return;
     }
 
     setIsLoading(true);
+    setError(undefined);
+    setDeviceResponse(undefined);
 
     try {
       const result = await fetch('https://oauth2.googleapis.com/device/code', {
@@ -116,53 +146,47 @@ export default function DeviceAuth({
 
       const json = await result.json();
       setDeviceResponse(json);
+      pollForToken(Date.now(), json);
     } catch (e) {
       log(e);
     }
 
     setIsLoading(false);
-  }, [setRefreshToken]);
+  };
 
-  if (isLoading) {
-    return (
-      <View>
-        <Text>Loading...</Text>
-      </View>
-    );
-  } else if (refreshToken) {
-    return (
-      <View>
-        <Text>{refreshToken}</Text>
-      </View>
-    );
-  } else if (deviceResponse === undefined) {
-    return (
-      <View style={styles.button}>
-        <Button onPress={() => doLogin()} title="Authorize Access to Google Calendar" />
-      </View>
-    );
-  } else {
-    return (
-      <View style={{padding: 16, height: '33%', alignItems: 'center'}}>
-        <Text style={styles.headerText}>Scan this QR code</Text>
-        <QRCode value={deviceResponse.verification_url} />
-        <Text style={styles.headerText}>
-          And enter the code: {deviceResponse.user_code}
-        </Text>
-      </View>
-    );
-  }
+  return (
+    <View style={{padding: 16, height: '33%', alignItems: 'center'}}>
+      <DeviceAuthBody
+        isLoading={isLoading}
+        doLogin={doLogin}
+        deviceResponse={deviceResponse}
+        refreshToken={refreshToken}
+      />
+      <Text style={styles.errorText}>{error}</Text>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   headerText: {
     fontSize: 40,
-    margin: 20
+    margin: 20,
   },
   button: {
     height: 100,
     width: 500,
-    flex: 1,
-    alignItems: 'center'
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#666',
+    borderRadius: 10,
+  },
+  buttonText: {
+    fontSize: 26,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+  errorText: {
+    marginTop: 30,
+    fontSize: 30,
   },
 });

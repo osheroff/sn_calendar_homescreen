@@ -4,7 +4,7 @@
  * @format
  */
 
-import React, {useEffect, useState} from 'react';
+import React from 'react';
 import RNFS from 'react-native-fs';
 
 import {
@@ -18,9 +18,9 @@ import {
   Image,
 } from 'react-native';
 import {PluginManager} from 'sn-plugin-lib';
-import LockScreenBridge from './specs/NativeLockScreenBridge';
+
 import {getPermissions, log} from './src/util';
-import {useGoogleLogin, useRefreshToken} from './src/google';
+import {useRefreshToken} from './src/google';
 import DeviceAuth from './src/DeviceAuth';
 
 /**
@@ -36,6 +36,9 @@ function App(): React.JSX.Element {
   };
 
   async function copyPNG() {
+    if (process.env['SIMULATOR']) return;
+
+    const LockScreenBridge = await import('./specs/NativeLockScreenBridge');
     console.log('hey, LockScreenBridge is', LockScreenBridge);
     const r1 = await LockScreenBridge?.setLockScreen('hi there!');
     log(r1 ?? 'Nothing');
@@ -54,36 +57,23 @@ function App(): React.JSX.Element {
   }
 
   const [refreshToken, setRefreshToken] = useRefreshToken();
-  const googleLogin = useGoogleLogin();
 
-  const [hasPermissions, setHasPermissions] = useState<boolean | undefined>();
-
-  async function doLogin() {
-    const permissions = await getPermissions();
-    setHasPermissions(permissions);
-    if (!permissions) {
-      return;
-    }
-    await googleLogin();
-  }
-
-  log('activity', LockScreenBridge.currentActivity());
   return (
     <View style={styles.container}>
-      <Pressable style={styles.closeButton} onPress={handleClose}>
-        <Text
-          style={[
-            styles.closeText,
-            {color: isDarkMode ? '#ffffff' : '#000000'},
-          ]}>
-          ✕
-        </Text>
-      </Pressable>
       <View style={styles.header}>
         <Image
           source={require('./assets/sn_calendar_logo.png')}
           style={styles.headerImage}></Image>
-        <Text style={styles.headerText}>Supernote Calendar Lockscreen</Text>
+        <Pressable style={styles.closeButton} onPress={handleClose}>
+          <Text
+            style={[
+              styles.closeText,
+              {color: isDarkMode ? '#ffffff' : '#000000'},
+            ]}>
+            ✕
+          </Text>
+        </Pressable>
+        <Text style={styles.headerText}>Supernote Calendar Grace</Text>
       </View>
       <View style={{flex: 1}}>
         <DeviceAuth
@@ -92,10 +82,9 @@ function App(): React.JSX.Element {
         />
       </View>
       <View style={{justifyContent: 'flex-end'}}>
-          {
-          refreshToken &&
-            <Button onPress= { () => setRefreshToken(undefined) } title="Sign Out"/>
-          }
+        {refreshToken && (
+          <Button onPress={() => setRefreshToken(undefined)} title="Sign Out" />
+        )}
       </View>
     </View>
   );
@@ -112,6 +101,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerImage: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
     width: 50,
     height: 50,
   },
