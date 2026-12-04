@@ -1,0 +1,24 @@
+export type Calendar = {
+  summary: string;
+  description: string;
+  id: string;
+  enabled: boolean;
+};
+
+export async function getCalendars(accessToken: string) {
+  const result = await fetch('https://www.googleapis.com/calendar/v3/users/me/calendarList', {
+    headers: {
+      Authorization: 'Bearer ' + accessToken,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+  });
+
+  if ( result.status != 200 ) {
+
+    throw new Error(`error fetching calendars: ${result.status}`)
+  }
+
+  const json = await result.json()
+  return json.items as Calendar[]
+}

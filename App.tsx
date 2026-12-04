@@ -4,7 +4,7 @@
  * @format
  */
 
-import React from 'react';
+import React, {useContext, useMemo, useState} from 'react';
 import RNFS from 'react-native-fs';
 
 import {
@@ -20,14 +20,15 @@ import {
 import {PluginManager} from 'sn-plugin-lib';
 
 import {getPermissions, log} from './src/util';
-import {useRefreshToken} from './src/google';
+import {TokenContext, useTokenState} from './src/google';
 import DeviceAuth from './src/DeviceAuth';
+import CalendarChoice from './src/CalendarChoice';
 
 /**
  * Plugin View
  * Displays Hello World text in the center of the screen
  */
-function App(): React.JSX.Element {
+function MainView(): React.JSX.Element {
   const isDarkMode = useColorScheme() === 'dark';
 
   const handleClose = () => {
@@ -56,7 +57,23 @@ function App(): React.JSX.Element {
     console.log('file is written');
   }
 
-  const [refreshToken, setRefreshToken] = useRefreshToken();
+  const {logout, refreshToken} = useContext(TokenContext);
+  const [calendarOpen, setCalendarOpen] = useState(true);
+
+  enum AppState {
+    NeedsLogin,
+    ChooseCalendars,
+    Main,
+  }
+
+  console.log(refreshToken);
+  const appState = useMemo(() => {
+    if (refreshToken == undefined) {
+      return AppState.NeedsLogin;
+    } else if (calendarOpen) {
+      return AppState.ChooseCalendars;
+    }
+  }, [refreshToken]);
 
   return (
     <View style={styles.container}>
@@ -75,18 +92,30 @@ function App(): React.JSX.Element {
         </Pressable>
         <Text style={styles.headerText}>Supernote Calendar Grace</Text>
       </View>
-      <View style={{flex: 1}}>
-        <DeviceAuth
-          refreshToken={refreshToken}
-          setRefreshToken={setRefreshToken}
-        />
-      </View>
-      <View style={{justifyContent: 'flex-end'}}>
-        {refreshToken && (
-          <Button onPress={() => setRefreshToken(undefined)} title="Sign Out" />
-        )}
-      </View>
+      {appState == AppState.NeedsLogin && (
+        <View style={{flex: 1}}>
+          <DeviceAuth />
+        </View>
+      )}
+      {appState == AppState.ChooseCalendars && (
+        <View style={{flex: 1}}>
+          <CalendarChoice close={() => setCalendarOpen(false)} />
+        </View>
+      )}
+      {appState != AppState.NeedsLogin && (
+        <View style={{justifyContent: 'flex-end'}}>
+          <Button onPress={logout} title="Sign Out" />
+        </View>
+      )}
     </View>
+  );
+}
+
+export function App(): React.JSX.Element {
+  return (
+    <TokenContext value={useTokenState()}>
+      <MainView />
+    </TokenContext>
   );
 }
 

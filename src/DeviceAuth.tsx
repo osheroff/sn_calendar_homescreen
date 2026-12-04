@@ -1,36 +1,23 @@
-import React, {useCallback, useEffect, useRef, useState} from 'react';
-import {Button, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import React, {useContext, useState} from 'react';
+import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import {getPermissions, log} from './util';
 import QRCode from 'react-qr-code';
+import {
+  DeviceCodeResponse,
+  fetchDeviceCode,
+  fetchToken,
+  TokenContext,
+  useToken,
+} from './google';
 
-type DeviceAuthProps = {
-  refreshToken?: string;
-  setRefreshToken: (token: string) => void;
-};
-
-type DeviceOAuthResponse = {
-  device_code: string;
-  expires_in: number;
-  interval: number;
-  user_code: string;
-  verification_url: string;
-};
+type DeviceAuthProps = {};
 
 type DeviceAuthBodyProps = {
   isLoading: boolean;
   refreshToken?: string;
-  deviceResponse?: DeviceOAuthResponse;
+  deviceResponse?: DeviceCodeResponse;
   doLogin: () => void;
 };
-
-const GOOGLE_OAUTH_APP_GUID = '234957463934-mlvh9qf06lrnad6taj1g0csuo5u3j7br';
-const config = {
-  issuer: 'https://accounts.google.com',
-  clientId: `${GOOGLE_OAUTH_APP_GUID}.apps.googleusercontent.com`,
-  clientSecret: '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',
-  scopes: ['https://www.googleapis.com/auth/calendar.readonly'],
-};
-
 // 10 minutes
 const POLL_AUTH_TIMEOUT = 10 * 60 * 1000;
 
@@ -61,24 +48,24 @@ function DeviceAuthBody({
   }
 }
 
-export default function DeviceAuth({
-  refreshToken,
-  setRefreshToken,
-}: DeviceAuthProps): React.JSX.Element {
+export default function DeviceAuth({}: DeviceAuthProps): React.JSX.Element {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string>();
 
-  const [deviceResponse, setDeviceResponse] = useState<
-    DeviceOAuthResponse | undefined
-  >();
+  const [deviceResponse, setDeviceResponse] = useState<DeviceCodeResponse>();
+
+  const {refreshToken, afterLogin} = useContext(TokenContext);
 
   const onError = (error: string) => {
     setDeviceResponse(undefined);
     console.log(error);
     setError(error);
-  }
+  };
 
-  const pollForToken = async (firstPoll: number, deviceResponse: DeviceOAuthResponse) => {
+  const pollForToken = async (
+    firstPoll: number,
+    deviceResponse: DeviceCodeResponse,
+  ) => {
     if (deviceResponse === undefined) {
       return;
     }
@@ -89,34 +76,23 @@ export default function DeviceAuth({
       return;
     }
 
-    const result = await fetch('https://oauth2.googleapis.com/token', {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        client_id: config.clientId,
-        client_secret: config.clientSecret,
-        device_code: deviceResponse?.device_code,
-        grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
-      }),
-    });
+    const response = await fetchToken(undefined, deviceResponse?.device_code);
 
-    if (result.status != 200 && result.status != 428) {
-      onError("Network or other error");
-      return;
-    }
-
-    const json = await result.json();
-
-    if (json['error'] == 'authorization_pending') {
-      setTimeout(() => pollForToken(firstPoll, deviceResponse), deviceResponse.interval * 1000);
-    } else if (json['error']) {
-      onError(json['error_description'])
+    if (response.isError) {
+      if (response.error == 'authorization_pending') {
+        setTimeout(
+          () => pollForToken(firstPoll, deviceResponse),
+          deviceResponse.interval * 1000,
+        );
+      } else {
+        onError(response.error);
+      }
     } else {
-      log('got refresh token!', json['refresh_token']);
-      setRefreshToken(json['refresh_token']);
+      afterLogin(
+        response.access_token,
+        response.refresh_token,
+        response.expires_in,
+      );
       setDeviceResponse(undefined);
     }
   };
@@ -131,24 +107,12 @@ export default function DeviceAuth({
     setError(undefined);
     setDeviceResponse(undefined);
 
-    try {
-      const result = await fetch('https://oauth2.googleapis.com/device/code', {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          client_id: config.clientId,
-          scope: config.scopes.join(','),
-        }),
-      });
-
-      const json = await result.json();
-      setDeviceResponse(json);
-      pollForToken(Date.now(), json);
-    } catch (e) {
-      log(e);
+    const response = await fetchDeviceCode();
+    if (response.isError) {
+      onError(response.error);
+    } else {
+      setDeviceResponse(response);
+      pollForToken(Date.now(), response);
     }
 
     setIsLoading(false);
