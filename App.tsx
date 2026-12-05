@@ -78,6 +78,7 @@ function MainView(): React.JSX.Element {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
+        <Text style={styles.headerText}>Supernote Calendar Grace</Text>
         <Image
           source={require('./assets/sn_calendar_logo.png')}
           style={styles.headerImage}></Image>
@@ -90,7 +91,6 @@ function MainView(): React.JSX.Element {
             ✕
           </Text>
         </Pressable>
-        <Text style={styles.headerText}>Supernote Calendar Grace</Text>
       </View>
       {appState == AppState.NeedsLogin && (
         <View style={{flex: 1}}>

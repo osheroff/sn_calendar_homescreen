@@ -3,6 +3,7 @@ export type Calendar = {
   description: string;
   id: string;
   enabled: boolean;
+  snEnabled: boolean;
 };
 
 export async function getCalendars(accessToken: string) {
