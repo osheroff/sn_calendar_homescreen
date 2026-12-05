@@ -15,7 +15,7 @@ export default function SNSwitch({
 
   return (
     <Pressable onPress={() => onToggle(!value)}>
-      <Image source={value ? imgOn : imgOff} style={{height: 65, width: 118}} />
+      <Image source={value ? imgOn : imgOff} style={{width: 60, height: 33}} />
     </Pressable>
   );
 }

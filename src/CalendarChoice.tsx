@@ -17,9 +17,9 @@ export default function CalendarChoice({
   const [isLoading, setIsLoading] = useState();
   const [calendarList, setCalendarList] = useState<Calendar[]>();
 
-  function persistCalendarList(list: Calendar[])  {
+  async function persistCalendarList(list: Calendar[])  {
     setCalendarList(list);
-    setStoredCalendars(list)
+    await setStoredCalendars(list)
   }
 
   useEffect(() => {
@@ -27,14 +27,15 @@ export default function CalendarChoice({
       const storedCalendars = await getStoredCalendars();
       setCalendarList(storedCalendars);
 
-      const calendars = await getCalendars(token);
       const enabledMap = Object.fromEntries(
-        (calendars || []).map(c => {
+        (storedCalendars || []).map(c => {
           return [c.id, c.snEnabled];
         }),
       );
 
-      persistCalendarList(
+      const calendars = await getCalendars(token);
+
+      await persistCalendarList(
         calendars.map(c => ({...c, snEnabled: enabledMap[c.id]})),
       );
     };
@@ -63,7 +64,7 @@ export default function CalendarChoice({
   }
 
   return (
-    <View style={{paddingTop: 70}}>
+    <View>
       <Text style={GlobalStyles.headerText}>Choose your calendars:</Text>
       <View style={{borderBottomWidth: 1, marginLeft: 20, marginRight: 20}} />
       {calendarList &&

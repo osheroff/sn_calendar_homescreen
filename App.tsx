@@ -83,30 +83,26 @@ function MainView(): React.JSX.Element {
           source={require('./assets/sn_calendar_logo.png')}
           style={styles.headerImage}></Image>
         <Pressable style={styles.closeButton} onPress={handleClose}>
-          <Text
-            style={[
-              styles.closeText,
-              {color: isDarkMode ? '#ffffff' : '#000000'},
-            ]}>
-            ✕
-          </Text>
+          <Text style={styles.closeText}>X</Text>
         </Pressable>
       </View>
-      {appState == AppState.NeedsLogin && (
-        <View style={{flex: 1}}>
-          <DeviceAuth />
-        </View>
-      )}
-      {appState == AppState.ChooseCalendars && (
-        <View style={{flex: 1}}>
-          <CalendarChoice close={() => setCalendarOpen(false)} />
-        </View>
-      )}
-      {appState != AppState.NeedsLogin && (
-        <View style={{justifyContent: 'flex-end'}}>
-          <Button onPress={logout} title="Sign Out" />
-        </View>
-      )}
+      <View style={styles.mainContainer}>
+        {appState == AppState.NeedsLogin && (
+          <View style={{flex: 1}}>
+            <DeviceAuth />
+          </View>
+        )}
+        {appState == AppState.ChooseCalendars && (
+          <View style={{flex: 1}}>
+            <CalendarChoice close={() => setCalendarOpen(false)} />
+          </View>
+        )}
+        {appState != AppState.NeedsLogin && (
+          <View style={styles.signOutButtonView}>
+            <Button onPress={logout} title="Sign Out" />
+          </View>
+        )}
+      </View>
     </View>
   );
 }
@@ -123,11 +119,17 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#ffffff',
+  },
+  mainContainer: {
     padding: 50,
+    flex: 1
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: '#000000',
+    minHeight: 80,
+    padding: 5
   },
   headerImage: {
     position: 'absolute',
@@ -138,21 +140,27 @@ const styles = StyleSheet.create({
   },
   headerText: {
     fontSize: 35,
-    fontWeight: 'bold',
     textAlign: 'center',
     flexGrow: 1,
+    color: '#ffffff',
   },
   closeButton: {
     position: 'absolute',
     top: 12,
-    right: 12,
+    left: 12,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 16,
   },
+  signOutButtonView: {
+    position: 'absolute',
+    width: 200,
+    bottom: 50,
+    right: 50
+  },
   closeText: {
-    fontSize: 18,
-    fontWeight: '600',
+    fontSize: 40,
+    color: '#ffffff',
   },
   helloText: {
     fontSize: 24,
