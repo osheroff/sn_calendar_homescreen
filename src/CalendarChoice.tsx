@@ -4,6 +4,7 @@ import {Calendar, getCalendars} from './Calendar';
 import {TokenContext} from './google';
 import GlobalStyles from './styles';
 import SNSwitch from './SNSwitch';
+import {getStoredCalendars, setStoredCalendars} from './CalendarStore';
 
 type CalendarChoiceProps = {
   close: () => void;
@@ -16,29 +17,46 @@ export default function CalendarChoice({
   const [isLoading, setIsLoading] = useState();
   const [calendarList, setCalendarList] = useState<Calendar[]>();
 
+  function persistCalendarList(list: Calendar[])  {
+    setCalendarList(list);
+    setStoredCalendars(list)
+  }
+
   useEffect(() => {
     const doFetch = async (token: string) => {
+      const storedCalendars = await getStoredCalendars();
+      setCalendarList(storedCalendars);
+
       const calendars = await getCalendars(token);
-      setCalendarList(calendars.map(c => ({...c, snEnabled: false})));
+      const enabledMap = Object.fromEntries(
+        (calendars || []).map(c => {
+          return [c.id, c.snEnabled];
+        }),
+      );
+
+      persistCalendarList(
+        calendars.map(c => ({...c, snEnabled: enabledMap[c.id]})),
+      );
     };
 
     accessToken && doFetch(accessToken);
   }, [accessToken]);
 
+  const flipCalendar = useCallback(
+    (flip: Calendar) => {
+      if (calendarList === undefined) return;
 
-  const flipCalendar = useCallback((flip: Calendar) => {
-    if ( calendarList === undefined )
-      return;
-
-    const newList = calendarList.map(c => {
-      if ( c.id === flip.id ) {
-        return { ...flip, snEnabled: !flip.snEnabled }
-      } else {
-        return c
-      }
-    })
-    setCalendarList(newList)
-  },[calendarList])
+      const newList = calendarList.map(c => {
+        if (c.id === flip.id) {
+          return {...flip, snEnabled: !flip.snEnabled};
+        } else {
+          return c;
+        }
+      });
+      persistCalendarList(newList);
+    },
+    [calendarList],
+  );
 
   if (accessToken === undefined) {
     return <></>;
