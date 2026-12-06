@@ -16,10 +16,13 @@ export async function getCalendars(accessToken: string) {
   });
 
   if ( result.status != 200 ) {
-
     throw new Error(`error fetching calendars: ${result.status}`)
   }
 
   const json = await result.json()
   return json.items as Calendar[]
+}
+
+export async function getCalendarEntries(accessToken: string, calendar: Calendar) {
+
 }

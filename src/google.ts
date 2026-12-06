@@ -2,6 +2,8 @@ import {createContext, useEffect, useState} from 'react';
 import * as Keychain from 'react-native-keychain';
 import {log} from './util';
 
+const keychainOptions = {service: 'com.sn_calendar_homescreen'};
+
 export type TokenProps = {
   accessToken?: string;
   refreshToken?: string;
@@ -11,6 +13,7 @@ export type TokenProps = {
     expiresIn: number,
   ) => void;
   logout: () => void;
+  initCredentials: () => Promise<string | undefined>;
 };
 
 export type TokenResponse = {
@@ -42,9 +45,7 @@ const config = {
   issuer: 'https://accounts.google.com',
   clientId: `${GOOGLE_OAUTH_APP_GUID}.apps.googleusercontent.com`,
   clientSecret: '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',
-  scopes: [
-    'https://www.googleapis.com/auth/calendar.readonly',
-  ],
+  scopes: ['https://www.googleapis.com/auth/calendar.readonly'],
 };
 
 export async function fetchToken(refreshToken?: string, deviceCode?: string) {
@@ -111,49 +112,54 @@ export async function fetchDeviceCode() {
   });
 
   const json = await result.json();
-  if ( result.status == 200 ) {
-    return { isError: false, ...json } as ErrorResponse
+  if (result.status == 200) {
+    return {isError: false, ...json} as ErrorResponse;
   } else {
-    return { isError: true, ...json } as DeviceCodeResponse;
+    return {isError: true, ...json} as DeviceCodeResponse;
   }
 }
 
 export function useTokenState(): TokenProps {
-   const [refreshToken, setRefreshToken] = useState<string | undefined>(
+  const [refreshToken, setRefreshToken] = useState<string | undefined>(
     '1//033xtLUAwO9HPCgYIARAAGAMSSQF-L9IrwmnRBS104eAY8Wqkp0BOZe3-0RwOYGuqKpsNss3R7HndF-IvQpu3P2wx7kV1M1qEYWykhEORify4Xl7MLLwAMqRxHKc',
   );
   //const [refreshToken, setRefreshToken] = useState<string | undefined>();
   const [accessToken, setAccessToken] = useState<string | undefined>();
 
-  useEffect(() => {
-    async function fetchFromKeychain() {
+  async function exchangeRefreshToken(token: string) {
+    const tokenResponse = await fetchToken(token);
+    if (!tokenResponse.isError) {
+      setAccessToken(tokenResponse.access_token);
+    }
+  }
+
+  async function initCredentials() {
+    try {
       const credentials = await Keychain.getGenericPassword(keychainOptions);
 
       if (credentials) {
         setRefreshToken(credentials.password);
+        exchangeRefreshToken(credentials.password);
+        return credentials.password
       }
+    } catch ( error ) {
+      log(error)
+      return refreshToken
     }
-    fetchFromKeychain();
-  }, []);
+  }
 
   useEffect(() => {
     if (!refreshToken) {
       return;
     }
 
-    const exchangeRefreshToken = async (token: string) => {
-      const tokenResponse = await fetchToken(token);
-      if (!tokenResponse.isError) {
-        setAccessToken(tokenResponse.access_token);
-      }
-    };
+    exchangeRefreshToken(refreshToken);
 
     try {
       Keychain.setGenericPassword('session', refreshToken, keychainOptions);
     } catch {}
 
     if (!accessToken) {
-      console.log('getting access token from refreshToken...');
       exchangeRefreshToken(refreshToken);
     }
   }, [refreshToken]);
@@ -172,9 +178,11 @@ export function useTokenState(): TokenProps {
     setRefreshToken(undefined);
   }
 
-  return {accessToken, refreshToken, afterLogin, logout};
+  return {accessToken, initCredentials, refreshToken, afterLogin, logout};
 }
 
-export const TokenContext = createContext<TokenProps>({})
-
-const keychainOptions = {service: 'com.sn_calendar_homescreen'};
+export const TokenContext = createContext<TokenProps>({
+  afterLogin: () => {},
+  logout: () => {},
+  initCredentials: async () => {}
+});

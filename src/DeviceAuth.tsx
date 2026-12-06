@@ -7,10 +7,8 @@ import {
   fetchDeviceCode,
   fetchToken,
   TokenContext,
-  useToken,
 } from './google';
 
-type DeviceAuthProps = {};
 
 type DeviceAuthBodyProps = {
   isLoading: boolean;
@@ -48,7 +46,11 @@ function DeviceAuthBody({
   }
 }
 
-export default function DeviceAuth({}: DeviceAuthProps): React.JSX.Element {
+type DeviceAuthProps = {
+  onLogin: () => void
+};
+
+export default function DeviceAuth({onLogin}: DeviceAuthProps): React.JSX.Element {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -94,6 +96,7 @@ export default function DeviceAuth({}: DeviceAuthProps): React.JSX.Element {
         response.expires_in,
       );
       setDeviceResponse(undefined);
+      onLogin();
     }
   };
 

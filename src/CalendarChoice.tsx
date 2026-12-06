@@ -1,5 +1,5 @@
 import React, {useCallback, useContext, useEffect, useState} from 'react';
-import {StyleSheet, Switch, Text, View} from 'react-native';
+import {Button, StyleSheet, Switch, Text, View} from 'react-native';
 import {Calendar, getCalendars} from './Calendar';
 import {TokenContext} from './google';
 import GlobalStyles from './styles';
@@ -8,18 +8,21 @@ import {getStoredCalendars, setStoredCalendars} from './CalendarStore';
 
 type CalendarChoiceProps = {
   close: () => void;
+  calendarList?: Calendar[];
+  setCalendarList: (calendars?: Calendar[]) => void;
 };
 
 export default function CalendarChoice({
   close,
+  calendarList,
+  setCalendarList
 }: CalendarChoiceProps): React.JSX.Element {
   const {accessToken} = useContext(TokenContext);
   const [isLoading, setIsLoading] = useState();
-  const [calendarList, setCalendarList] = useState<Calendar[]>();
 
-  async function persistCalendarList(list: Calendar[])  {
+  async function persistCalendarList(list: Calendar[]) {
     setCalendarList(list);
-    await setStoredCalendars(list)
+    await setStoredCalendars(list);
   }
 
   useEffect(() => {
@@ -74,6 +77,11 @@ export default function CalendarChoice({
             <SNSwitch value={c.snEnabled} onToggle={() => flipCalendar(c)} />
           </View>
         ))}
+      <View style={{flexDirection: 'row', justifyContent: 'flex-end'}}>
+        <View style={styles.doneButton}>
+          <Button title="Done" onPress={close} disabled={calendarList?.filter(c=>c.snEnabled).length == 0}/>
+        </View>
+      </View>
     </View>
   );
 }
@@ -90,4 +98,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   calendarName: {fontSize: 36},
+  doneButton: {
+    marginRight: 20,
+    marginTop: 30,
+    width: 100,
+  },
 });
