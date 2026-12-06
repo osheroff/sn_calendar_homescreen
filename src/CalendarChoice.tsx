@@ -15,7 +15,7 @@ type CalendarChoiceProps = {
 export default function CalendarChoice({
   close,
   calendarList,
-  setCalendarList
+  setCalendarList,
 }: CalendarChoiceProps): React.JSX.Element {
   const {accessToken} = useContext(TokenContext);
   const [isLoading, setIsLoading] = useState();
@@ -72,14 +72,18 @@ export default function CalendarChoice({
       <View style={{borderBottomWidth: 1, marginLeft: 20, marginRight: 20}} />
       {calendarList &&
         calendarList.map(c => (
-          <View style={styles.calendarListItem} key={c.id}>
+          <View style={GlobalStyles.listItem} key={c.id}>
             <Text style={styles.calendarName}>{c.summary}</Text>
             <SNSwitch value={c.snEnabled} onToggle={() => flipCalendar(c)} />
           </View>
         ))}
       <View style={{flexDirection: 'row', justifyContent: 'flex-end'}}>
         <View style={styles.doneButton}>
-          <Button title="Done" onPress={close} disabled={calendarList?.filter(c=>c.snEnabled).length == 0}/>
+          <Button
+            title="Done"
+            onPress={close}
+            disabled={calendarList?.filter(c => c.snEnabled).length == 0}
+          />
         </View>
       </View>
     </View>
@@ -87,16 +91,6 @@ export default function CalendarChoice({
 }
 
 const styles = StyleSheet.create({
-  calendarListItem: {
-    marginLeft: 20,
-    marginRight: 20,
-    paddingTop: 30,
-    paddingBottom: 30,
-    borderBottomWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
   calendarName: {fontSize: 36},
   doneButton: {
     marginRight: 20,

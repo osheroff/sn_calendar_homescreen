@@ -25,13 +25,8 @@ import DeviceAuth from './src/DeviceAuth';
 import CalendarChoice from './src/CalendarChoice';
 import {Calendar} from './src/Calendar';
 import {getStoredCalendars} from './src/CalendarStore';
-
-enum AppState {
-  Init,
-  NeedsLogin,
-  ChooseCalendars,
-  Main,
-}
+import AppSettings from './src/AppSettings';
+import {AppState} from './AppState';
 
 type MainViewProps = {
   calendarList?: Calendar[];
@@ -104,6 +99,7 @@ function MainView({
 export function App(): React.JSX.Element {
   const [calendarList, setCalendarList] = useState<Calendar[]>();
   const [appState, setAppState] = useState(AppState.Init);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const handleClose = () => {
     PluginManager.closePluginView();
@@ -130,6 +126,12 @@ export function App(): React.JSX.Element {
 
   return (
     <TokenContext value={tokenState}>
+      {settingsOpen && (
+        <AppSettings
+          setAppState={setAppState}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
       <View style={styles.container}>
         <View style={styles.header}>
           <Text style={styles.headerText}>Supernote Calendar Grace</Text>
@@ -139,6 +141,12 @@ export function App(): React.JSX.Element {
           <Pressable style={styles.closeButton} onPress={handleClose}>
             <Text style={styles.closeText}>✕</Text>
           </Pressable>
+          { tokenState.refreshToken &&
+            <Pressable
+              style={styles.settingsButton}
+              onPress={() => setSettingsOpen(true)}>
+              <Text style={styles.closeText}>☰</Text>
+            </Pressable>}
         </View>
         {appState != AppState.Init && (
           <MainView
@@ -186,6 +194,14 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 12,
     left: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  settingsButton: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 16,

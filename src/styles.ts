@@ -1,6 +1,16 @@
 import { StyleSheet } from "react-native";
 
 export default StyleSheet.create({
+  listItem: {
+    marginLeft: 20,
+    marginRight: 20,
+    paddingTop: 30,
+    paddingBottom: 30,
+    borderBottomWidth: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   headerText: {
     fontSize: 40,
     margin: 20,
