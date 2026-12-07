@@ -27,6 +27,7 @@ import {Calendar} from './src/Calendar';
 import {getStoredCalendars} from './src/CalendarStore';
 import AppSettings from './src/AppSettings';
 import {AppState} from './AppState';
+import { DayCalendar } from './src/DayCalendar';
 
 type MainViewProps = {
   calendarList?: Calendar[];
@@ -85,12 +86,7 @@ function MainView({
             />
           </View>
         )}
-        {appState == AppState.Main && <Text>Hi</Text>}
-        {appState != AppState.NeedsLogin && (
-          <View style={styles.signOutButtonView}>
-            <Button onPress={logout} title="Sign Out" />
-          </View>
-        )}
+        {appState == AppState.Main && <DayCalendar calendarList={calendarList}/>}
       </View>
     </>
   );
@@ -141,12 +137,13 @@ export function App(): React.JSX.Element {
           <Pressable style={styles.closeButton} onPress={handleClose}>
             <Text style={styles.closeText}>✕</Text>
           </Pressable>
-          { tokenState.refreshToken &&
+          {tokenState.refreshToken && (
             <Pressable
               style={styles.settingsButton}
               onPress={() => setSettingsOpen(true)}>
               <Text style={styles.closeText}>☰</Text>
-            </Pressable>}
+            </Pressable>
+          )}
         </View>
         {appState != AppState.Init && (
           <MainView
