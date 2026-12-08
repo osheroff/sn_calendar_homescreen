@@ -37,7 +37,7 @@ export function DayCalendar({
   const [eventList, setEventList] = useState<Event[]>();
   const {accessToken, fetchWithRefresh} = useContext(TokenContext);
 
-  async function fetchCalendarEntries(calendar: Calendar) {
+  async function fetchCalendarEntries(calendar: Calendar, fetchWithRefresh: any) {
     let now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     now.setTime(now.getTime() + 86400);
@@ -56,7 +56,6 @@ export function DayCalendar({
         headers: {
           Accept: 'application/json',
           'Content-Type': 'application/json',
-          Authorization: 'Bearer ' + accessToken,
         },
       },
     );
@@ -84,22 +83,23 @@ export function DayCalendar({
     });
   }
 
-  function fetchDayEntries(calendars: Calendar[]) {
+  function fetchDayEntries(calendars: Calendar[], fetchWithRefresh: any) {
     let eventList: Event[] = [];
 
     const promises = calendars.map(async c => {
-      const entries = await fetchCalendarEntries(c);
+      const entries = await fetchCalendarEntries(c, fetchWithRefresh);
       eventList = eventList.concat(...entries);
       setEventList(processEventList(eventList));
-      console.log(eventList);
     });
   }
 
+  const [fetchCount, setFetchCount] = useState(0);
   useEffect(() => {
-    if (calendarList !== undefined) {
-      fetchDayEntries(calendarList);
+    if (fetchCount == 0 && calendarList !== undefined) {
+      setFetchCount(1)
+      fetchDayEntries(calendarList, fetchWithRefresh);
     }
-  }, [calendarList]);
+  }, [calendarList, fetchWithRefresh, fetchCount]);
 
   const sortedEvents = useMemo(() => {
     if (eventList === undefined) return eventList;
@@ -132,10 +132,10 @@ export function DayCalendar({
     return days;
   }, [sortedEvents]);
 
-  let renderedHeight = 0
+  let renderedHeight = 0;
   return (
     <View>
-      {(eventsByDay ?? []).map(day => {
+      {eventsByDay && eventsByDay.map(day => {
         const e = day[0];
         const dt = new Date(e.startTimestamp ?? 0);
         const dayOfWeek = format(dt, 'EEEE').toUpperCase();

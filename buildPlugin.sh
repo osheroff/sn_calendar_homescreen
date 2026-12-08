@@ -489,13 +489,14 @@ build_react_native_bundle() {
     write_color_output "Starting React Native bundling..." "Blue"
     local bundle_output="$output_dir/$project_name.bundle"
     local assets_dir="$output_dir"
-    local cmd="npx react-native bundle --entry-file index.js --bundle-output \"$bundle_output\" --platform android --assets-dest \"$assets_dir\" --dev false"
+    local cmd="npx react-native bundle --entry-file index.js --bundle-output \"$bundle_output\" --platform android --assets-dest \"$assets_dir\" --dev false --sourcemap-output \"$bundle_output.map\""
     write_color_output "Executing command: $cmd" "Yellow"
     # A one-shot bundle does not need filesystem watches. CI mode tells Metro
     # to scan once, avoiding the host's inotify limit during package builds.
     (cd "$project_root" && CI=1 npx react-native bundle --entry-file index.js \
         --bundle-output "$bundle_output" --platform android \
-        --assets-dest "$assets_dir" --dev false) && \
+        --assets-dest "$assets_dir" --dev false \
+        --sourcemap-output "$bundle_output.map") && \
         write_color_output "Bundle generated: $bundle_output" "Green"
 }
 

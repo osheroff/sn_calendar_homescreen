@@ -6,7 +6,6 @@ export async function getStoredCalendars() {
   if ( json === null )
     return undefined
 
-  console.log("calendar-list", json);
   return JSON.parse(json) as Calendar[]
 }
 

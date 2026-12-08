@@ -124,9 +124,6 @@ export async function fetchDeviceCode() {
 }
 
 export function useTokenState(): TokenProps {
-  //const [refreshToken, setRefreshToken] = useState<string | undefined>(
-    //'1//033xtLUAwO9HPCgYIARAAGAMSSQF-L9IrwmnRBS104eAY8Wqkp0BOZe3-0RwOYGuqKpsNss3R7HndF-IvQpu3P2wx7kV1M1qEYWykhEORify4Xl7MLLwAMqRxHKc',
-  //);
   const [refreshToken, setRefreshToken] = useState<string | undefined>();
   const [accessToken, setAccessToken] = useState<string | undefined>();
 
@@ -145,34 +142,42 @@ export function useTokenState(): TokenProps {
       input: string | URL | Request,
       init: RequestInit,
     ): Promise<Response> => {
-      console.log(`sn-calendar-debug fetched ${input}`)
-      const resp = await fetch(input, init);
+      let headers = {
+        ...(init.headers ?? {}),
+        Authorization: `Bearer ${accessToken}`,
+      };
+
+      const resp = await fetch(input, {...init, headers});
+
       if (resp.status == 401 && refreshToken) {
         const token = await exchangeRefreshToken(refreshToken);
         if (token !== undefined) {
-          const headers = {
-            Authorization: `Bearer: ${token}`,
-            ...(init.headers ?? {}),
-          };
-          return fetch(input, {headers, ...init});
+          headers['Authorization'] = `Bearer ${accessToken}`;
+          return fetch(input, {...init, headers});
         }
       }
       return resp;
     };
-  }, [refreshToken]);
+  }, [accessToken, refreshToken]);
 
   async function initCredentials() {
+    let storedToken: string | null = null;
+
     try {
       const credentials = await Keychain.getGenericPassword(keychainOptions);
-
       if (credentials) {
-        setRefreshToken(credentials.password);
-        exchangeRefreshToken(credentials.password);
-        return credentials.password;
+        storedToken = credentials.password;
       }
     } catch (error) {
-      log(error);
-      return refreshToken;
+      if (localStorage) {
+        storedToken = localStorage.getItem('sn-calendar-refresh-token');
+      }
+    }
+
+    if (storedToken) {
+      setRefreshToken(storedToken);
+      exchangeRefreshToken(storedToken);
+      return storedToken;
     }
   }
 
@@ -181,11 +186,11 @@ export function useTokenState(): TokenProps {
       return;
     }
 
-    exchangeRefreshToken(refreshToken);
-
     try {
       Keychain.setGenericPassword('session', refreshToken, keychainOptions);
-    } catch {}
+    } catch {
+      localStorage.setItem('sn-calendar-refresh-token', refreshToken);
+    }
 
     if (!accessToken) {
       exchangeRefreshToken(refreshToken);
