@@ -1,4 +1,4 @@
-import {createContext, useEffect, useState} from 'react';
+import {createContext, useEffect, useMemo, useState} from 'react';
 import * as Keychain from 'react-native-keychain';
 import {log} from './util';
 
@@ -14,6 +14,10 @@ export type TokenProps = {
   ) => void;
   logout: () => void;
   initCredentials: () => Promise<string | undefined>;
+  fetchWithRefresh: (
+    input: string | URL | Request,
+    init: RequestInit,
+  ) => Promise<Response>;
 };
 
 export type TokenResponse = {
@@ -120,18 +124,42 @@ export async function fetchDeviceCode() {
 }
 
 export function useTokenState(): TokenProps {
-  const [refreshToken, setRefreshToken] = useState<string | undefined>(
-    '1//033xtLUAwO9HPCgYIARAAGAMSSQF-L9IrwmnRBS104eAY8Wqkp0BOZe3-0RwOYGuqKpsNss3R7HndF-IvQpu3P2wx7kV1M1qEYWykhEORify4Xl7MLLwAMqRxHKc',
-  );
-  //const [refreshToken, setRefreshToken] = useState<string | undefined>();
+  //const [refreshToken, setRefreshToken] = useState<string | undefined>(
+    //'1//033xtLUAwO9HPCgYIARAAGAMSSQF-L9IrwmnRBS104eAY8Wqkp0BOZe3-0RwOYGuqKpsNss3R7HndF-IvQpu3P2wx7kV1M1qEYWykhEORify4Xl7MLLwAMqRxHKc',
+  //);
+  const [refreshToken, setRefreshToken] = useState<string | undefined>();
   const [accessToken, setAccessToken] = useState<string | undefined>();
 
   async function exchangeRefreshToken(token: string) {
     const tokenResponse = await fetchToken(token);
     if (!tokenResponse.isError) {
       setAccessToken(tokenResponse.access_token);
+      return tokenResponse.access_token;
+    } else {
+      return undefined;
     }
   }
+
+  const fetchWithRefresh = useMemo(() => {
+    return async (
+      input: string | URL | Request,
+      init: RequestInit,
+    ): Promise<Response> => {
+      console.log(`sn-calendar-debug fetched ${input}`)
+      const resp = await fetch(input, init);
+      if (resp.status == 401 && refreshToken) {
+        const token = await exchangeRefreshToken(refreshToken);
+        if (token !== undefined) {
+          const headers = {
+            Authorization: `Bearer: ${token}`,
+            ...(init.headers ?? {}),
+          };
+          return fetch(input, {headers, ...init});
+        }
+      }
+      return resp;
+    };
+  }, [refreshToken]);
 
   async function initCredentials() {
     try {
@@ -140,11 +168,11 @@ export function useTokenState(): TokenProps {
       if (credentials) {
         setRefreshToken(credentials.password);
         exchangeRefreshToken(credentials.password);
-        return credentials.password
+        return credentials.password;
       }
-    } catch ( error ) {
-      log(error)
-      return refreshToken
+    } catch (error) {
+      log(error);
+      return refreshToken;
     }
   }
 
@@ -178,11 +206,24 @@ export function useTokenState(): TokenProps {
     setRefreshToken(undefined);
   }
 
-  return {accessToken, initCredentials, refreshToken, afterLogin, logout};
+  return {
+    accessToken,
+    initCredentials,
+    refreshToken,
+    afterLogin,
+    logout,
+    fetchWithRefresh,
+  };
 }
 
 export const TokenContext = createContext<TokenProps>({
   afterLogin: () => {},
   logout: () => {},
-  initCredentials: async () => {}
+  initCredentials: async () => {},
+  fetchWithRefresh: async (
+    input: string | URL | Request,
+    init: RequestInit,
+  ) => {
+    return new Response();
+  },
 });

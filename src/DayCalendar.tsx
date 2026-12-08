@@ -10,11 +10,32 @@ export type DayCalendarProps = {
   calendarList?: Calendar[];
 };
 
+function formatLength(lengthSeconds: number) {
+  let arr = [];
+
+  const lengthDays = Math.floor(lengthSeconds / 86400);
+
+  if (lengthDays) {
+    arr.push(`${lengthDays} ${lengthDays == 1 ? 'day' : 'days'}`);
+  }
+
+  const lengthHours = Math.floor((lengthSeconds % 86400) / 3600);
+  if (lengthHours) {
+    arr.push(`${lengthHours} ${lengthHours == 1 ? 'hour' : 'hours'}`);
+  }
+
+  const lengthMinutes = Math.floor((lengthSeconds % 3600) / 60);
+  if (lengthMinutes) {
+    arr.push(`${lengthMinutes} minutes`);
+  }
+  return arr.join(',');
+}
+
 export function DayCalendar({
   calendarList,
 }: DayCalendarProps): React.JSX.Element {
   const [eventList, setEventList] = useState<Event[]>();
-  const {accessToken} = useContext(TokenContext);
+  const {accessToken, fetchWithRefresh} = useContext(TokenContext);
 
   async function fetchCalendarEntries(calendar: Calendar) {
     let now = new Date();
@@ -29,7 +50,7 @@ export function DayCalendar({
       orderBy: 'startTime',
     }).toString();
 
-    const resp = await fetch(
+    const resp = await fetchWithRefresh(
       `https://www.googleapis.com/calendar/v3/calendars/${calendar.id}/events?${params}`,
       {
         headers: {
@@ -111,6 +132,7 @@ export function DayCalendar({
     return days;
   }, [sortedEvents]);
 
+  let renderedHeight = 0
   return (
     <View>
       {(eventsByDay ?? []).map(day => {
@@ -124,24 +146,39 @@ export function DayCalendar({
             <View style={styles.header}>
               <Text style={styles.header1}>{dayOfWeek}</Text>
               <Text style={styles.header2}>{dayAndMonth}</Text>
-            </View>
-            {day.map(e => {
-              const thisDt = new Date(e.startTimestamp ?? 0);
-              const startTime = format(thisDt, 'HH:mm');
-              const length = e.end
+              {day.map((e, index) => {
+                const thisDt = new Date(e.startTimestamp ?? 0);
+                let startTime: string;
+                let length = '';
+                if (e.end.date) {
+                  startTime = 'All Day';
+                } else {
+                  startTime = format(thisDt, 'HH:mm');
+                  if (e.end.dateTime && e.startTimestamp) {
+                    let arr = [];
+                    const lengthSeconds =
+                      (Date.parse(e.end.dateTime) - e.startTimestamp) / 1000;
+                    length = formatLength(lengthSeconds);
+                  }
+                }
 
-              return (
-                <View style={styles.event}>
-                  <View style={styles.eventTime}>
-                    <Text style={styles.eventTimeText}>{startTime}</Text>
+                return (
+                  <View
+                    style={[
+                      styles.event,
+                      {borderBottomWidth: index == day.length - 1 ? 0 : 1},
+                    ]}>
+                    <View style={styles.eventTime}>
+                      <Text style={styles.eventTimeText}>{startTime}</Text>
+                    </View>
+                    <View style={styles.eventDescription}>
+                      <Text style={styles.eventSummary}>{e.summary}</Text>
+                      <Text style={styles.eventDetails}>{length}</Text>
+                    </View>
                   </View>
-                  <View style={styles.eventDescription}>
-                    <Text style={styles.eventSummary}>{e.summary}</Text>
-                    <Text style={styles.eventDetails}>length</Text>
-                  </View>
-                </View>
-              );
-            })}
+                );
+              })}
+            </View>
           </View>
         );
       })}
@@ -149,20 +186,25 @@ export function DayCalendar({
   );
 }
 const styles = StyleSheet.create({
-  header: {borderBottomWidth: 1, paddingBottom: 40},
-  header1: {fontSize: 20, color: '#999'},
-  header2: {fontSize: 40, color: '#000', fontWeight: '600'},
+  header: {paddingBottom: 40},
+  header1: {borderBottomWidth: 1, fontSize: 20, color: '#999'},
+  header2: {
+    fontSize: 40,
+    color: '#000',
+    fontWeight: '600',
+    marginTop: 5,
+    marginBottom: 30,
+  },
   event: {
     flexDirection: 'row',
     paddingTop: 20,
     paddingBottom: 20,
     borderBottomColor: '#bbb',
-    borderBottomWidth: 1,
     marginBottom: 20,
   },
-  eventTime: {marginRight: 40},
-  eventTimeText: {fontFamily: 'monospace', fontSize: 18, color: '#666'},
+  eventTime: {marginRight: 40, width: 120},
+  eventTimeText: {fontFamily: 'monospace', fontSize: 26, color: '#666'},
   eventDescription: {},
-  eventSummary: {fontSize: 18, fontWeight: 'semibold'},
-  eventDetails: {fontSize: 18, color: '#666'},
+  eventSummary: {fontSize: 26, fontWeight: 'semibold'},
+  eventDetails: {fontSize: 26, color: '#666'},
 });
