@@ -37,7 +37,10 @@ export function DayCalendar({
   const [eventList, setEventList] = useState<Event[]>();
   const {accessToken, fetchWithRefresh} = useContext(TokenContext);
 
-  async function fetchCalendarEntries(calendar: Calendar, fetchWithRefresh: any) {
+  async function fetchCalendarEntries(
+    calendar: Calendar,
+    fetchWithRefresh: any,
+  ) {
     let now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     now.setTime(now.getTime() + 86400);
@@ -96,7 +99,7 @@ export function DayCalendar({
   const [fetchCount, setFetchCount] = useState(0);
   useEffect(() => {
     if (fetchCount == 0 && calendarList !== undefined) {
-      setFetchCount(1)
+      setFetchCount(1);
       fetchDayEntries(calendarList, fetchWithRefresh);
     }
   }, [calendarList, fetchWithRefresh, fetchCount]);
@@ -135,70 +138,72 @@ export function DayCalendar({
   let renderedHeight = 0;
   return (
     <View>
-      {eventsByDay && eventsByDay.map(day => {
-        const e = day[0];
-        const dt = new Date(e.startTimestamp ?? 0);
-        const dayOfWeek = format(dt, 'EEEE').toUpperCase();
-        const dayAndMonth = format(dt, 'd LLLL');
+      {eventsByDay &&
+        eventsByDay.map(day => {
+          const e = day[0];
+          const dt = new Date(e.startTimestamp ?? 0);
+          const dayOfWeek = format(dt, 'EEEE').toUpperCase();
+          const dayAndMonth = format(dt, 'd LLLL');
 
-        return (
-          <View>
-            <View style={styles.header}>
-              <Text style={styles.header1}>{dayOfWeek}</Text>
-              <Text style={styles.header2}>{dayAndMonth}</Text>
-              {day.map((e, index) => {
-                const thisDt = new Date(e.startTimestamp ?? 0);
-                let startTime: string;
-                let length = '';
-                if (e.end.date) {
-                  startTime = 'All Day';
-                } else {
-                  startTime = format(thisDt, 'HH:mm');
-                  if (e.end.dateTime && e.startTimestamp) {
-                    let arr = [];
-                    const lengthSeconds =
-                      (Date.parse(e.end.dateTime) - e.startTimestamp) / 1000;
-                    length = formatLength(lengthSeconds);
+          return (
+            <View>
+              <View style={styles.header}>
+                <Text style={styles.header1}>{dayOfWeek}</Text>
+                <Text style={styles.header2}>{dayAndMonth}</Text>
+                {day.map((e, index) => {
+                  const thisDt = new Date(e.startTimestamp ?? 0);
+                  let startTime: string;
+                  let length = '';
+                  if (e.end.date) {
+                    startTime = 'All Day';
+                  } else {
+                    startTime = format(thisDt, 'HH:mm');
+                    if (e.end.dateTime && e.startTimestamp) {
+                      let arr = [];
+                      const lengthSeconds =
+                        (Date.parse(e.end.dateTime) - e.startTimestamp) / 1000;
+                      length = formatLength(lengthSeconds);
+                    }
                   }
-                }
 
-                return (
-                  <View
-                    style={[
-                      styles.event,
-                      {borderBottomWidth: index == day.length - 1 ? 0 : 1},
-                    ]}>
-                    <View style={styles.eventTime}>
-                      <Text style={styles.eventTimeText}>{startTime}</Text>
+                  return (
+                    <View
+                      style={[
+                        styles.event,
+                        {borderBottomWidth: index == day.length - 1 ? 0 : 1},
+                      ]}>
+                      <View style={styles.eventTime}>
+                        <Text style={styles.eventTimeText}>{startTime}</Text>
+                      </View>
+                      <View style={styles.eventDescription}>
+                        <Text style={styles.eventSummary}>{e.summary}</Text>
+                        <Text style={styles.eventDetails}>{length}</Text>
+                      </View>
                     </View>
-                    <View style={styles.eventDescription}>
-                      <Text style={styles.eventSummary}>{e.summary}</Text>
-                      <Text style={styles.eventDetails}>{length}</Text>
-                    </View>
-                  </View>
-                );
-              })}
+                  );
+                })}
+              </View>
             </View>
-          </View>
-        );
-      })}
+          );
+        })}
     </View>
   );
 }
 const styles = StyleSheet.create({
   header: {paddingBottom: 40},
-  header1: {borderBottomWidth: 1, fontSize: 20, color: '#999'},
+  header1: {fontSize: 20, color: '#999'},
   header2: {
     fontSize: 40,
     color: '#000',
     fontWeight: '600',
     marginTop: 5,
     marginBottom: 30,
+    borderBottomWidth: 1,
   },
   event: {
     flexDirection: 'row',
-    paddingTop: 20,
-    paddingBottom: 20,
+    paddingTop: 15,
+    paddingBottom: 15,
     borderBottomColor: '#bbb',
     marginBottom: 20,
   },

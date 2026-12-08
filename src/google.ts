@@ -176,7 +176,7 @@ export function useTokenState(): TokenProps {
 
     if (storedToken) {
       setRefreshToken(storedToken);
-      exchangeRefreshToken(storedToken);
+      await exchangeRefreshToken(storedToken);
       return storedToken;
     }
   }
