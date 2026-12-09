@@ -2,40 +2,29 @@ import {useContext, useEffect, useMemo, useState} from 'react';
 import {Calendar} from './Calendar';
 import {TokenContext} from './google';
 
-import type {Event} from './Event';
+import {formatEventLength, type Event} from './Event';
 import {StyleSheet, Text, View} from 'react-native';
 import {format} from 'date-fns';
+import {PluginCommAPI} from 'sn-plugin-lib';
 
 export type DayCalendarProps = {
   calendarList?: Calendar[];
 };
 
-function formatLength(lengthSeconds: number) {
-  let arr = [];
-
-  const lengthDays = Math.floor(lengthSeconds / 86400);
-
-  if (lengthDays) {
-    arr.push(`${lengthDays} ${lengthDays == 1 ? 'day' : 'days'}`);
-  }
-
-  const lengthHours = Math.floor((lengthSeconds % 86400) / 3600);
-  if (lengthHours) {
-    arr.push(`${lengthHours} ${lengthHours == 1 ? 'hour' : 'hours'}`);
-  }
-
-  const lengthMinutes = Math.floor((lengthSeconds % 3600) / 60);
-  if (lengthMinutes) {
-    arr.push(`${lengthMinutes} minutes`);
-  }
-  return arr.join(',');
-}
-
 export function DayCalendar({
   calendarList,
 }: DayCalendarProps): React.JSX.Element {
   const [eventList, setEventList] = useState<Event[]>();
+  const [maxPageHeight, setMaxPageHeight] = useState<number>(2560);
   const {accessToken, fetchWithRefresh} = useContext(TokenContext);
+
+  useEffect(() => {
+    async function getMaxHeight() {
+      const res = await PluginCommAPI.getPageDisplaySize();
+    }
+
+    getMaxHeight();
+  }, []);
 
   async function fetchCalendarEntries(
     calendar: Calendar,
@@ -70,6 +59,7 @@ export function DayCalendar({
     const json = await resp.json();
     return json.items as Event[];
   }
+
   function processEventList(events: Event[]) {
     return events.map(e => {
       let newEvent = {...e};
@@ -86,10 +76,10 @@ export function DayCalendar({
     });
   }
 
-  function fetchDayEntries(calendars: Calendar[], fetchWithRefresh: any) {
+  function fetchAllEntries(calendars: Calendar[], fetchWithRefresh: any) {
     let eventList: Event[] = [];
 
-    const promises = calendars.map(async c => {
+    calendars.forEach(async c => {
       const entries = await fetchCalendarEntries(c, fetchWithRefresh);
       eventList = eventList.concat(...entries);
       setEventList(processEventList(eventList));
@@ -97,10 +87,11 @@ export function DayCalendar({
   }
 
   const [fetchCount, setFetchCount] = useState(0);
+
   useEffect(() => {
     if (fetchCount == 0 && calendarList !== undefined) {
       setFetchCount(1);
-      fetchDayEntries(calendarList, fetchWithRefresh);
+      fetchAllEntries(calendarList, fetchWithRefresh);
     }
   }, [calendarList, fetchWithRefresh, fetchCount]);
 
@@ -111,6 +102,10 @@ export function DayCalendar({
       return (a.startTimestamp ?? -1) - (b.startTimestamp ?? -1);
     });
   }, [eventList]);
+
+  const dayHeight = 23 + 48 + 40 + 35;
+  const eventHeight = 110;
+  const allDayHeight = 80;
 
   const eventsByDay = useMemo(() => {
     if (sortedEvents === undefined) return undefined;
@@ -132,10 +127,33 @@ export function DayCalendar({
     });
     if (day) days.push(day);
 
-    return days;
+    if (days.length == 0) return [];
+
+    const heights = days.map(
+      day =>
+        dayHeight +
+        day.reduce(
+          (sum, e) => sum + (e.end.date ? allDayHeight : eventHeight),
+          0,
+        ),
+    );
+
+    let totalHeight = 300; // from header, footer, etc
+    let fittedDays = [days[0]];
+
+    heights.slice(1).forEach((height, index) => {
+      if (height + totalHeight < maxPageHeight) {
+        fittedDays.push(days[index + 1]);
+        totalHeight += height;
+      } else {
+        // if Wednesday don't fit, don't push thursday
+        totalHeight = maxPageHeight;
+      }
+    });
+
+    return fittedDays;
   }, [sortedEvents]);
 
-  let renderedHeight = 0;
   return (
     <View>
       {eventsByDay &&
@@ -162,7 +180,7 @@ export function DayCalendar({
                       let arr = [];
                       const lengthSeconds =
                         (Date.parse(e.end.dateTime) - e.startTimestamp) / 1000;
-                      length = formatLength(lengthSeconds);
+                      length = formatEventLength(lengthSeconds);
                     }
                   }
 
