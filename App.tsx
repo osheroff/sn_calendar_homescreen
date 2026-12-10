@@ -130,13 +130,10 @@ export function App(): React.JSX.Element {
       )}
       <View style={styles.container}>
         <View style={styles.header}>
-          <Text style={styles.headerText}>Supernote Calendar Grace</Text>
-          <Image
-            source={require('./assets/sn_calendar_logo.png')}
-            style={styles.headerImage}></Image>
           <Pressable style={styles.closeButton} onPress={handleClose}>
             <Text style={styles.closeText}>✕</Text>
           </Pressable>
+          <Text style={styles.headerText}>SuperCal</Text>
           {tokenState.refreshToken && (
             <Pressable
               style={styles.settingsButton}
@@ -171,15 +168,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#000000',
-    minHeight: 80,
+    minHeight: 60,
     padding: 5,
-  },
-  headerImage: {
-    position: 'absolute',
-    top: 12,
-    left: 12,
-    width: 50,
-    height: 50,
   },
   headerText: {
     fontSize: 35,
@@ -188,20 +178,12 @@ const styles = StyleSheet.create({
     color: '#ffffff',
   },
   closeButton: {
-    position: 'absolute',
-    top: 12,
-    left: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 16,
+    marginLeft: 10,
+    padding: 5
   },
   settingsButton: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 16,
+    marginRight: 10,
+    padding: 5
   },
   signOutButtonView: {
     position: 'absolute',

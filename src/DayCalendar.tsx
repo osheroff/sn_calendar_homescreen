@@ -6,6 +6,7 @@ import {formatEventLength, type Event} from './Event';
 import {StyleSheet, Text, View} from 'react-native';
 import {format} from 'date-fns';
 import {PluginCommAPI} from 'sn-plugin-lib';
+import {log} from './util';
 
 export type DayCalendarProps = {
   calendarList?: Calendar[];
@@ -15,12 +16,15 @@ export function DayCalendar({
   calendarList,
 }: DayCalendarProps): React.JSX.Element {
   const [eventList, setEventList] = useState<Event[]>();
-  const [maxPageHeight, setMaxPageHeight] = useState<number>(2560);
+  const [maxPageHeight, setMaxPageHeight] = useState<number>(936);
   const {accessToken, fetchWithRefresh} = useContext(TokenContext);
 
   useEffect(() => {
     async function getMaxHeight() {
       const res = await PluginCommAPI.getPageDisplaySize();
+      if ( res && res.result ) {
+        setMaxPageHeight(res.result.height / 2)
+      }
     }
 
     getMaxHeight();
@@ -79,7 +83,7 @@ export function DayCalendar({
   function fetchAllEntries(calendars: Calendar[], fetchWithRefresh: any) {
     let eventList: Event[] = [];
 
-    calendars.forEach(async c => {
+    calendars.map(async c => {
       const entries = await fetchCalendarEntries(c, fetchWithRefresh);
       eventList = eventList.concat(...entries);
       setEventList(processEventList(eventList));
@@ -98,14 +102,10 @@ export function DayCalendar({
   const sortedEvents = useMemo(() => {
     if (eventList === undefined) return eventList;
 
-    return eventList.toSorted((a, b) => {
+    return [...eventList].sort((a, b) => {
       return (a.startTimestamp ?? -1) - (b.startTimestamp ?? -1);
     });
   }, [eventList]);
-
-  const dayHeight = 23 + 48 + 40 + 35;
-  const eventHeight = 110;
-  const allDayHeight = 80;
 
   const eventsByDay = useMemo(() => {
     if (sortedEvents === undefined) return undefined;
@@ -138,13 +138,14 @@ export function DayCalendar({
         ),
     );
 
-    let totalHeight = 300; // from header, footer, etc
+    let totalHeight = 100; // from header, footer, etc
     let fittedDays = [days[0]];
 
     heights.slice(1).forEach((height, index) => {
       if (height + totalHeight < maxPageHeight) {
         fittedDays.push(days[index + 1]);
         totalHeight += height;
+        days[index + 1].totalHeight = totalHeight
       } else {
         // if Wednesday don't fit, don't push thursday
         totalHeight = maxPageHeight;
@@ -152,7 +153,7 @@ export function DayCalendar({
     });
 
     return fittedDays;
-  }, [sortedEvents]);
+  }, [sortedEvents, maxPageHeight]);
 
   return (
     <View>
@@ -166,7 +167,7 @@ export function DayCalendar({
           return (
             <View>
               <View style={styles.header}>
-                <Text style={styles.header1}>{dayOfWeek}</Text>
+                <Text style={styles.header1}>{dayOfWeek} {day.totalHeight}</Text>
                 <Text style={styles.header2}>{dayAndMonth}</Text>
                 {day.map((e, index) => {
                   const thisDt = new Date(e.startTimestamp ?? 0);
@@ -207,27 +208,32 @@ export function DayCalendar({
     </View>
   );
 }
+
+
 const styles = StyleSheet.create({
-  header: {paddingBottom: 40},
+  header: {paddingBottom: 30},
   header1: {fontSize: 20, color: '#999'},
   header2: {
-    fontSize: 40,
+    fontSize: 36,
     color: '#000',
     fontWeight: '600',
     marginTop: 5,
-    marginBottom: 30,
+    marginBottom: 20,
     borderBottomWidth: 1,
   },
   event: {
     flexDirection: 'row',
     paddingTop: 15,
-    paddingBottom: 15,
+    paddingBottom: 35,
     borderBottomColor: '#bbb',
-    marginBottom: 20,
   },
   eventTime: {marginRight: 40, width: 120},
-  eventTimeText: {fontFamily: 'monospace', fontSize: 26, color: '#666'},
+  eventTimeText: {fontFamily: 'monospace', fontSize: 24, color: '#666'},
   eventDescription: {},
-  eventSummary: {fontSize: 26, fontWeight: 'semibold'},
-  eventDetails: {fontSize: 26, color: '#666'},
+  eventSummary: {fontSize: 24, fontWeight: 'semibold'},
+  eventDetails: {fontSize: 24, color: '#666'},
 });
+
+const dayHeight = styles.header1.fontSize + styles.header.paddingBottom;
+const eventHeight = (styles.eventTimeText.fontSize * 2) + styles.event.paddingTop + styles.event.paddingBottom;
+const allDayHeight = eventHeight - styles.eventTimeText.fontSize;
