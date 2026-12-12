@@ -7,6 +7,7 @@ import App from './App';
 import {name as appName} from './app.json';
 
 import { PluginManager } from 'sn-plugin-lib';
+import 'react-native-url-polyfill/auto'
 
 AppRegistry.registerComponent(appName, () => App);
 

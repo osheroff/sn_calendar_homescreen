@@ -5,7 +5,7 @@ export function log(message?: any, ...optionalParams: any[]) {
 }
 
 export async function getPermissions() {
-  const permissions = ['plugin.permission.INTERNET'];
+  const permissions = ['plugin.permission.INTERNET', 'plugin.permission.FILE:WRITE'];
   for (const permission of permissions) {
     const status = await PluginManager.hasPermission(permission);
     if (status == 0) {

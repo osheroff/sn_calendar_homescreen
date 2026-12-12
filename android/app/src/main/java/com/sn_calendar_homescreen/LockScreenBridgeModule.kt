@@ -16,8 +16,8 @@ class LockScreenBridgeModule(reactContext: ReactApplicationContext) : NativeLock
   }
 
   override fun setLockScreen(file: String, promise: Promise) {
-    ReflectUtilities.setSystemProperties("xsys.eink.standby", "/sdcard/MyStyle/heart3.png");
-    promise.resolve("hi")
+    ReflectUtilities.setSystemProperties("xsys.eink.standby", file);
+    promise.resolve(null)
   }
 
   @ReactMethod

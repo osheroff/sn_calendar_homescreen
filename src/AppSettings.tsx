@@ -7,6 +7,7 @@ import {AppState} from '../AppState';
 type AppSettingsProps = {
   onClose: () => void;
   setAppState: (state: AppState) => void;
+  takeSnapshot: () => void;
 };
 type MenuItemProps = {
   onPress: () => void;
@@ -29,6 +30,7 @@ function MenuItem({onPress, title, isLast}: MenuItemProps) {
 export default function AppSettings({
   onClose,
   setAppState,
+  takeSnapshot,
 }: AppSettingsProps): React.JSX.Element {
   const {logout, refreshToken} = useContext(TokenContext);
 
@@ -48,6 +50,7 @@ export default function AppSettings({
     <>
       <View style={styles.container}>
         <MenuItem title="Choose Calendars" onPress={chooseCalendars} />
+        <MenuItem title="Snapshot" onPress={takeSnapshot} />
         <MenuItem title="Log Out" onPress={doLogOut} isLast={true} />
       </View>
       <Pressable onPress={onClose} style={styles.overlay}/>

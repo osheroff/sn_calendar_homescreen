@@ -4,7 +4,14 @@
  * @format
  */
 
-import React, {useContext, useEffect, useMemo, useRef, useState} from 'react';
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import RNFS from 'react-native-fs';
 
 import ViewShot from 'react-native-view-shot';
@@ -32,6 +39,8 @@ import AppSettings from './src/AppSettings';
 import {AppState} from './AppState';
 import {DayCalendar} from './src/DayCalendar';
 
+import LockScreenBridge from './specs/NativeLockScreenBridge';
+
 type MainViewProps = {
   calendarList?: Calendar[];
   setCalendarList: (calendars?: Calendar[]) => void;
@@ -49,42 +58,6 @@ function MainView({
   appState,
   setAppState,
 }: MainViewProps): React.JSX.Element {
-  async function copyPNG() {
-    if (process.env['SIMULATOR']) return;
-
-    const LockScreenBridge = await import('./specs/NativeLockScreenBridge');
-    console.log('hey, LockScreenBridge is', LockScreenBridge);
-    const r1 = await LockScreenBridge?.setLockScreen('hi there!');
-    log(r1 ?? 'Nothing');
-    await getPermissions();
-
-    //const result = await RNFS.readDir("/sdcard/MyStyle");
-    const result = await RNFS.readDir('/data/user/0/com.ratta.settings/files/');
-    console.log('result', result);
-    return;
-
-    const pngs = result.filter(f => f.path.endsWith('.png'));
-    const randomPNG = pngs[Math.floor(Math.random() * pngs.length)];
-
-    await RNFS.copyFile(randomPNG.path, '/sdcard/MyStyle/test-home.png');
-    console.log('file is written');
-  }
-
-  console.log("main view!", appState)
-  /*
-  const ref = useRef<ViewShotRef>(null);
-
-  useEffect(() => {
-    // on mount
-    ref &&
-      ref.current
-        ?.capture()
-        .then(uri => {
-          console.log('do something with ', uri);
-        })
-        .catch(console.error);
-  }, []);
-  */
   return (
     <>
       <View style={styles.mainContainer}>
@@ -114,17 +87,47 @@ export function App(): React.JSX.Element {
   const [calendarList, setCalendarList] = useState<Calendar[]>();
   const [appState, setAppState] = useState(AppState.Init);
   const [settingsOpen, setSettingsOpen] = useState(false);
-
-  const handleClose = () => {
-    PluginManager.closePluginView();
-  };
+  const [hideAllUI, setHideAllUI] = useState(false);
 
   const tokenState = useTokenState();
+
+  const ref = useRef<ViewShotRef>(undefined);
+  const takeSnapshot = useCallback(() => {
+    log('in takeSnapshot.  ref', ref);
+    log('ref.current', ref.current);
+
+    ref.current
+      ?.capture()
+      .then(async uri => {
+        const fileURI = new URL(uri);
+
+        await RNFS.copyFile(
+          fileURI.pathname,
+          '/sdcard/MyStyle/test-capture-1.png',
+        );
+
+        const r1 = await LockScreenBridge?.setLockScreen(
+          '/sdcard/MyStyle/test-capture-1.png',
+        );
+      })
+      .catch(console.error);
+  }, []);
+
+  const handleClose = () => {
+    setHideAllUI(true);
+    setTimeout(() => {
+      log('yes, still alive...')
+      takeSnapshot()
+    } , 5000);
+    // PluginManager.closePluginView();
+  };
 
   useEffect(() => {
     const doInit = async () => {
       const storedCalendars = await getStoredCalendars();
       setCalendarList(storedCalendars);
+
+      await getPermissions();
 
       const creds = await tokenState.initCredentials();
       if (creds && storedCalendars) {
@@ -137,6 +140,10 @@ export function App(): React.JSX.Element {
     };
     doInit();
   }, []);
+
+  if (hideAllUI) {
+    return <></>;
+  }
 
   return (
     <TokenContext value={tokenState}>
@@ -156,6 +163,7 @@ export function App(): React.JSX.Element {
         </View>
         {settingsOpen && (
           <AppSettings
+            takeSnapshot={takeSnapshot}
             setAppState={setAppState}
             onClose={() => setSettingsOpen(false)}
           />
@@ -169,11 +177,24 @@ export function App(): React.JSX.Element {
           />
         )}
       </View>
+      {appState == AppState.Main && (
+        <ViewShot ref={ref} style={styles.viewShotContainer}>
+          <DayCalendar calendarList={calendarList} />
+        </ViewShot>
+      )}
     </TokenContext>
   );
 }
 
 const styles = StyleSheet.create({
+  viewShotContainer: {
+    position: 'absolute',
+    height: '100%',
+    width: '100%',
+    top: '100%',
+    padding: 40,
+    backgroundColor: '#ffffff',
+  },
   container: {
     flex: 1,
     backgroundColor: '#ffffff',
@@ -198,7 +219,7 @@ const styles = StyleSheet.create({
   closeButton: {
     marginLeft: 10,
     padding: 5,
-    width: 40
+    width: 40,
   },
   settingsButton: {
     marginRight: 10,
