@@ -1,6 +1,6 @@
 export enum AppState {
-  Init,
-  NeedsLogin,
-  ChooseCalendars,
-  Main
+  Init = 'init',
+  NeedsLogin = 'login',
+  ChooseCalendars = 'calendars',
+  Main = 'main'
 }

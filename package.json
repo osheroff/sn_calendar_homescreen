@@ -17,6 +17,7 @@
     "react-native-fs": "^2.20.0",
     "react-native-keychain": "10.0.0",
     "react-native-svg": "^15.15.0",
+    "react-native-view-shot": "^5.1.1",
     "react-qr-code": "^2.2.0",
     "sn-plugin-lib": "^0.2.3"
   },

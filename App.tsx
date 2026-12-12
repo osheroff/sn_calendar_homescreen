@@ -4,8 +4,11 @@
  * @format
  */
 
-import React, {useContext, useEffect, useMemo, useState} from 'react';
+import React, {useContext, useEffect, useMemo, useRef, useState} from 'react';
 import RNFS from 'react-native-fs';
+
+import ViewShot from 'react-native-view-shot';
+import type {ViewShotRef} from 'react-native-view-shot';
 
 import {
   StatusBar,
@@ -27,7 +30,7 @@ import {Calendar} from './src/Calendar';
 import {getStoredCalendars} from './src/CalendarStore';
 import AppSettings from './src/AppSettings';
 import {AppState} from './AppState';
-import { DayCalendar } from './src/DayCalendar';
+import {DayCalendar} from './src/DayCalendar';
 
 type MainViewProps = {
   calendarList?: Calendar[];
@@ -67,8 +70,21 @@ function MainView({
     console.log('file is written');
   }
 
-  const {logout} = useContext(TokenContext);
+  console.log("main view!", appState)
+  /*
+  const ref = useRef<ViewShotRef>(null);
 
+  useEffect(() => {
+    // on mount
+    ref &&
+      ref.current
+        ?.capture()
+        .then(uri => {
+          console.log('do something with ', uri);
+        })
+        .catch(console.error);
+  }, []);
+  */
   return (
     <>
       <View style={styles.mainContainer}>
@@ -86,7 +102,9 @@ function MainView({
             />
           </View>
         )}
-        {appState == AppState.Main && <DayCalendar calendarList={calendarList}/>}
+        {appState == AppState.Main && (
+          <DayCalendar calendarList={calendarList} />
+        )}
       </View>
     </>
   );
@@ -122,12 +140,6 @@ export function App(): React.JSX.Element {
 
   return (
     <TokenContext value={tokenState}>
-      {settingsOpen && (
-        <AppSettings
-          setAppState={setAppState}
-          onClose={() => setSettingsOpen(false)}
-        />
-      )}
       <View style={styles.container}>
         <View style={styles.header}>
           <Pressable style={styles.closeButton} onPress={handleClose}>
@@ -142,6 +154,12 @@ export function App(): React.JSX.Element {
             </Pressable>
           )}
         </View>
+        {settingsOpen && (
+          <AppSettings
+            setAppState={setAppState}
+            onClose={() => setSettingsOpen(false)}
+          />
+        )}
         {appState != AppState.Init && (
           <MainView
             appState={appState}
@@ -179,17 +197,13 @@ const styles = StyleSheet.create({
   },
   closeButton: {
     marginLeft: 10,
-    padding: 5
+    padding: 5,
+    width: 40
   },
   settingsButton: {
     marginRight: 10,
-    padding: 5
-  },
-  signOutButtonView: {
-    position: 'absolute',
-    width: 200,
-    bottom: 50,
-    right: 50,
+    padding: 5,
+    width: 40,
   },
   closeText: {
     fontSize: 40,

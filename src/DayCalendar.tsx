@@ -22,8 +22,8 @@ export function DayCalendar({
   useEffect(() => {
     async function getMaxHeight() {
       const res = await PluginCommAPI.getPageDisplaySize();
-      if ( res && res.result ) {
-        setMaxPageHeight(res.result.height / 2)
+      if (res && res.result) {
+        setMaxPageHeight(res.result.height / 2);
       }
     }
 
@@ -129,30 +129,23 @@ export function DayCalendar({
 
     if (days.length == 0) return [];
 
-    const heights = days.map(
-      day =>
-        dayHeight +
-        day.reduce(
-          (sum, e) => sum + (e.end.date ? allDayHeight : eventHeight),
-          0,
-        ),
-    );
-
     let totalHeight = 100; // from header, footer, etc
-    let fittedDays = [days[0]];
 
-    heights.slice(1).forEach((height, index) => {
-      if (height + totalHeight < maxPageHeight) {
-        fittedDays.push(days[index + 1]);
-        totalHeight += height;
-        days[index + 1].totalHeight = totalHeight
-      } else {
-        // if Wednesday don't fit, don't push thursday
-        totalHeight = maxPageHeight;
-      }
-    });
-
-    return fittedDays;
+    return days
+      .map(day =>
+        day.filter((event, index) => {
+          let height = 0;
+          if (index == 0) height += dayHeight;
+          if (event.end.date) {
+            height += allDayHeight;
+          } else {
+            height += eventHeight;
+          }
+          totalHeight += height;
+          return totalHeight < maxPageHeight;
+        }),
+      )
+      .filter(d => d.length > 0);
   }, [sortedEvents, maxPageHeight]);
 
   return (
@@ -167,7 +160,9 @@ export function DayCalendar({
           return (
             <View>
               <View style={styles.header}>
-                <Text style={styles.header1}>{dayOfWeek} {day.totalHeight}</Text>
+                <Text style={styles.header1}>
+                  {dayOfWeek}
+                </Text>
                 <Text style={styles.header2}>{dayAndMonth}</Text>
                 {day.map((e, index) => {
                   const thisDt = new Date(e.startTimestamp ?? 0);
@@ -209,7 +204,6 @@ export function DayCalendar({
   );
 }
 
-
 const styles = StyleSheet.create({
   header: {paddingBottom: 30},
   header1: {fontSize: 20, color: '#999'},
@@ -235,5 +229,8 @@ const styles = StyleSheet.create({
 });
 
 const dayHeight = styles.header1.fontSize + styles.header.paddingBottom;
-const eventHeight = (styles.eventTimeText.fontSize * 2) + styles.event.paddingTop + styles.event.paddingBottom;
+const eventHeight =
+  styles.eventTimeText.fontSize * 2 +
+  styles.event.paddingTop +
+  styles.event.paddingBottom;
 const allDayHeight = eventHeight - styles.eventTimeText.fontSize;

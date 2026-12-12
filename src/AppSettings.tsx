@@ -43,13 +43,14 @@ export default function AppSettings({
     onClose();
   }
 
+
   return (
     <>
       <View style={styles.container}>
         <MenuItem title="Choose Calendars" onPress={chooseCalendars} />
         <MenuItem title="Log Out" onPress={doLogOut} isLast={true} />
       </View>
-      <Pressable onPress={onClose} style={styles.overlay} />
+      <Pressable onPress={onClose} style={styles.overlay}/>
     </>
   );
 }
@@ -64,7 +65,7 @@ const styles = StyleSheet.create({
   },
   overlay: {
     position: 'absolute',
-    top: 30,
+    top: 0,
     left: 0,
     right: 0,
     bottom: 0,
@@ -72,7 +73,7 @@ const styles = StyleSheet.create({
   },
   container: {
     position: 'absolute',
-    top: 80,
+    top: 70,
     width: 500,
     right: 0,
     borderColor: '#000',

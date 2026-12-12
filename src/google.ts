@@ -130,9 +130,13 @@ export function useTokenState(): TokenProps {
   async function exchangeRefreshToken(token: string) {
     const tokenResponse = await fetchToken(token);
     if (!tokenResponse.isError) {
+      log(`received access token`)
       setAccessToken(tokenResponse.access_token);
       return tokenResponse.access_token;
     } else {
+      log(`error refreshing access token`)
+      setRefreshToken(undefined);
+      setAccessToken(undefined);
       return undefined;
     }
   }
@@ -148,11 +152,14 @@ export function useTokenState(): TokenProps {
       };
 
       const resp = await fetch(input, {...init, headers});
+      log(`fetched ${input}`, resp.status)
 
       if (resp.status == 401 && refreshToken) {
+        log(`refreshing token`)
+
         const token = await exchangeRefreshToken(refreshToken);
         if (token !== undefined) {
-          headers['Authorization'] = `Bearer ${accessToken}`;
+          headers['Authorization'] = `Bearer ${token}`;
           return fetch(input, {...init, headers});
         }
       }
@@ -166,18 +173,19 @@ export function useTokenState(): TokenProps {
     try {
       const credentials = await Keychain.getGenericPassword(keychainOptions);
       if (credentials) {
+        log("fetched refresh token out of keychain", credentials.password)
         storedToken = credentials.password;
       }
     } catch (error) {
       if (localStorage) {
         storedToken = localStorage.getItem('sn-calendar-refresh-token');
+        log("fetched refresh token out of localStorage")
       }
     }
 
     if (storedToken) {
       setRefreshToken(storedToken);
-      await exchangeRefreshToken(storedToken);
-      return storedToken;
+      return await exchangeRefreshToken(storedToken);
     }
   }
 
