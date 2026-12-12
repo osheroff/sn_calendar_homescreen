@@ -4,122 +4,33 @@
  * @format
  */
 
-import React, {
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import RNFS from 'react-native-fs';
+import React, {useEffect, useState} from 'react';
 
-import ViewShot from 'react-native-view-shot';
-import type {ViewShotRef} from 'react-native-view-shot';
+import {StyleSheet, View} from 'react-native';
 
-import {
-  StatusBar,
-  StyleSheet,
-  Text,
-  useColorScheme,
-  View,
-  Pressable,
-  Button,
-  Image,
-} from 'react-native';
-import {PluginManager} from 'sn-plugin-lib';
-
-import {getPermissions, log} from './src/util';
+import {getPermissions} from './src/util';
 import {TokenContext, useTokenState} from './src/google';
-import DeviceAuth from './src/DeviceAuth';
-import CalendarChoice from './src/CalendarChoice';
 import {Calendar} from './src/Calendar';
-import {getStoredCalendars} from './src/CalendarStore';
-import AppSettings from './src/AppSettings';
+import {
+  CalendarStoreContext,
+  getStoredCalendars,
+  useCalendarStoreState,
+} from './src/CalendarStore';
 import {AppState} from './AppState';
-import {DayCalendar} from './src/DayCalendar';
 
-import LockScreenBridge from './specs/NativeLockScreenBridge';
-
-type MainViewProps = {
-  calendarList?: Calendar[];
-  setCalendarList: (calendars?: Calendar[]) => void;
-  appState: AppState;
-  setAppState: (appState: AppState) => void;
-};
-
-/**
- * Plugin View
- * Displays Hello World text in the center of the screen
- */
-function MainView({
-  calendarList,
-  setCalendarList,
-  appState,
-  setAppState,
-}: MainViewProps): React.JSX.Element {
-  return (
-    <>
-      <View style={styles.mainContainer}>
-        {appState == AppState.NeedsLogin && (
-          <View style={{flex: 1}}>
-            <DeviceAuth onLogin={() => setAppState(AppState.ChooseCalendars)} />
-          </View>
-        )}
-        {appState == AppState.ChooseCalendars && (
-          <View style={{flex: 1}}>
-            <CalendarChoice
-              calendarList={calendarList}
-              setCalendarList={setCalendarList}
-              close={() => setAppState(AppState.Main)}
-            />
-          </View>
-        )}
-        {appState == AppState.Main && (
-          <DayCalendar calendarList={calendarList} />
-        )}
-      </View>
-    </>
-  );
-}
+import MainView from './src/MainView';
+import Header from './src/Header';
 
 export function App(): React.JSX.Element {
   const [calendarList, setCalendarList] = useState<Calendar[]>();
   const [appState, setAppState] = useState(AppState.Init);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [hideAllUI, setHideAllUI] = useState(false);
 
   const tokenState = useTokenState();
-
-  const ref = useRef<ViewShotRef>(undefined);
-  const takeSnapshot = useCallback(() => {
-    log('in takeSnapshot.  ref', ref);
-    log('ref.current', ref.current);
-
-    ref.current
-      ?.capture()
-      .then(async uri => {
-        const fileURI = new URL(uri);
-
-        await RNFS.copyFile(
-          fileURI.pathname,
-          '/sdcard/MyStyle/test-capture-1.png',
-        );
-
-        const r1 = await LockScreenBridge?.setLockScreen(
-          '/sdcard/MyStyle/test-capture-1.png',
-        );
-      })
-      .catch(console.error);
-  }, []);
+  const calendarStoreState = useCalendarStoreState(tokenState, calendarList);
 
   const handleClose = () => {
     setHideAllUI(true);
-    setTimeout(() => {
-      log('yes, still alive...')
-      takeSnapshot()
-    } , 5000);
-    // PluginManager.closePluginView();
   };
 
   useEffect(() => {
@@ -147,41 +58,24 @@ export function App(): React.JSX.Element {
 
   return (
     <TokenContext value={tokenState}>
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <Pressable style={styles.closeButton} onPress={handleClose}>
-            <Text style={styles.closeText}>✕</Text>
-          </Pressable>
-          <Text style={styles.headerText}>SuperCal</Text>
-          {tokenState.refreshToken && (
-            <Pressable
-              style={styles.settingsButton}
-              onPress={() => setSettingsOpen(true)}>
-              <Text style={styles.closeText}>☰</Text>
-            </Pressable>
+      <CalendarStoreContext value={calendarStoreState}>
+        <View style={styles.appContainer}>
+          <Header
+            setAppState={setAppState}
+            handleClose={handleClose}
+            takeSnapshot={() => {}}
+          />
+          {appState != AppState.Init && (
+            <MainView
+              appState={appState}
+              setAppState={setAppState}
+              calendarList={calendarList}
+              setCalendarList={setCalendarList}
+            />
           )}
         </View>
-        {settingsOpen && (
-          <AppSettings
-            takeSnapshot={takeSnapshot}
-            setAppState={setAppState}
-            onClose={() => setSettingsOpen(false)}
-          />
-        )}
-        {appState != AppState.Init && (
-          <MainView
-            appState={appState}
-            setAppState={setAppState}
-            calendarList={calendarList}
-            setCalendarList={setCalendarList}
-          />
-        )}
-      </View>
-      {appState == AppState.Main && (
-        <ViewShot ref={ref} style={styles.viewShotContainer}>
-          <DayCalendar calendarList={calendarList} />
-        </ViewShot>
-      )}
+        {/* {appState == AppState.Main && (<CalendarShot/>) */}
+      </CalendarStoreContext>
     </TokenContext>
   );
 }
@@ -195,45 +89,9 @@ const styles = StyleSheet.create({
     padding: 40,
     backgroundColor: '#ffffff',
   },
-  container: {
+  appContainer: {
     flex: 1,
     backgroundColor: '#ffffff',
-  },
-  mainContainer: {
-    padding: 50,
-    flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#000000',
-    minHeight: 60,
-    padding: 5,
-  },
-  headerText: {
-    fontSize: 35,
-    textAlign: 'center',
-    flexGrow: 1,
-    color: '#ffffff',
-  },
-  closeButton: {
-    marginLeft: 10,
-    padding: 5,
-    width: 40,
-  },
-  settingsButton: {
-    marginRight: 10,
-    padding: 5,
-    width: 40,
-  },
-  closeText: {
-    fontSize: 40,
-    color: '#ffffff',
-  },
-  helloText: {
-    fontSize: 24,
-    fontWeight: '600',
-    textAlign: 'center',
   },
 });
 

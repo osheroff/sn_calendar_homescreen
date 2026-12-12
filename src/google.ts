@@ -14,7 +14,7 @@ export type TokenProps = {
   ) => void;
   logout: () => void;
   initCredentials: () => Promise<string | undefined>;
-  fetchWithRefresh: (
+  fetchWithRefresh?: (
     input: string | URL | Request,
     init: RequestInit,
   ) => Promise<Response>;
@@ -130,11 +130,11 @@ export function useTokenState(): TokenProps {
   async function exchangeRefreshToken(token: string) {
     const tokenResponse = await fetchToken(token);
     if (!tokenResponse.isError) {
-      log(`received access token`)
+      log(`received access token`);
       setAccessToken(tokenResponse.access_token);
       return tokenResponse.access_token;
     } else {
-      log(`error refreshing access token`)
+      log(`error refreshing access token`);
       setRefreshToken(undefined);
       setAccessToken(undefined);
       return undefined;
@@ -142,6 +142,10 @@ export function useTokenState(): TokenProps {
   }
 
   const fetchWithRefresh = useMemo(() => {
+    if (refreshToken === undefined) {
+      return undefined;
+    }
+
     return async (
       input: string | URL | Request,
       init: RequestInit,
@@ -152,10 +156,10 @@ export function useTokenState(): TokenProps {
       };
 
       const resp = await fetch(input, {...init, headers});
-      log(`fetched ${input}`, resp.status)
+      log(`fetched ${input}`, resp.status);
 
       if (resp.status == 401 && refreshToken) {
-        log(`refreshing token`)
+        log(`refreshing token`);
 
         const token = await exchangeRefreshToken(refreshToken);
         if (token !== undefined) {
@@ -173,13 +177,13 @@ export function useTokenState(): TokenProps {
     try {
       const credentials = await Keychain.getGenericPassword(keychainOptions);
       if (credentials) {
-        log("fetched refresh token out of keychain", credentials.password)
+        log('fetched refresh token out of keychain', credentials.password);
         storedToken = credentials.password;
       }
     } catch (error) {
       if (localStorage) {
         storedToken = localStorage.getItem('sn-calendar-refresh-token');
-        log("fetched refresh token out of localStorage")
+        log('fetched refresh token out of localStorage');
       }
     }
 
@@ -233,10 +237,5 @@ export const TokenContext = createContext<TokenProps>({
   afterLogin: () => {},
   logout: () => {},
   initCredentials: async () => {},
-  fetchWithRefresh: async (
-    input: string | URL | Request,
-    init: RequestInit,
-  ) => {
-    return new Response();
-  },
+  fetchWithRefresh: undefined,
 });

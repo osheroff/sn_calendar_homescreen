@@ -7,17 +7,14 @@ import {StyleSheet, Text, View} from 'react-native';
 import {format} from 'date-fns';
 import {PluginCommAPI} from 'sn-plugin-lib';
 import {log} from './util';
+import {CalendarStoreContext} from './CalendarStore';
 
-export type DayCalendarProps = {
-  calendarList?: Calendar[];
-};
+export type DayCalendarProps = {};
 
-export function DayCalendar({
-  calendarList,
-}: DayCalendarProps): React.JSX.Element {
-  const [eventList, setEventList] = useState<Event[]>();
+export function DayCalendar({}: DayCalendarProps): React.JSX.Element {
   const [maxPageHeight, setMaxPageHeight] = useState<number>(936);
-  const {accessToken, fetchWithRefresh} = useContext(TokenContext);
+
+  const {days, refresh} = useContext(CalendarStoreContext);
 
   useEffect(() => {
     async function getMaxHeight() {
@@ -30,106 +27,16 @@ export function DayCalendar({
     getMaxHeight();
   }, []);
 
-  async function fetchCalendarEntries(
-    calendar: Calendar,
-    fetchWithRefresh: any,
-  ) {
-    let now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    now.setTime(now.getTime() + 86400);
-    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
-    const params = new URLSearchParams({
-      timeMin: today.toISOString(),
-      maxResults: '20',
-      singleEvents: 'true',
-      orderBy: 'startTime',
-    }).toString();
-
-    const resp = await fetchWithRefresh(
-      `https://www.googleapis.com/calendar/v3/calendars/${calendar.id}/events?${params}`,
-      {
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-        },
-      },
-    );
-
-    if (resp.status != 200) {
-      return [];
-    }
-
-    const json = await resp.json();
-    return json.items as Event[];
-  }
-
-  function processEventList(events: Event[]) {
-    return events.map(e => {
-      let newEvent = {...e};
-      if (e.start.dateTime) {
-        const date = Date.parse(e.start.dateTime);
-        newEvent.startTimestamp = date;
-        newEvent.startDate = new Date(date).toDateString();
-      } else if (e.start.date) {
-        const date = new Date(e.start.date);
-        newEvent.startTimestamp = date.getTime();
-        newEvent.startDate = date.toDateString();
-      }
-      return newEvent;
-    });
-  }
-
-  function fetchAllEntries(calendars: Calendar[], fetchWithRefresh: any) {
-    let eventList: Event[] = [];
-
-    calendars.map(async c => {
-      const entries = await fetchCalendarEntries(c, fetchWithRefresh);
-      eventList = eventList.concat(...entries);
-      setEventList(processEventList(eventList));
-    });
-  }
-
-  const [fetchCount, setFetchCount] = useState(0);
-
   useEffect(() => {
-    if (fetchCount == 0 && calendarList !== undefined) {
-      setFetchCount(1);
-      fetchAllEntries(calendarList, fetchWithRefresh);
-    }
-  }, [calendarList, fetchWithRefresh, fetchCount]);
-
-  const sortedEvents = useMemo(() => {
-    if (eventList === undefined) return eventList;
-
-    return [...eventList].sort((a, b) => {
-      return (a.startTimestamp ?? -1) - (b.startTimestamp ?? -1);
-    });
-  }, [eventList]);
+    refresh()
+  }, [refresh]
+  );
 
   const eventsByDay = useMemo(() => {
-    if (sortedEvents === undefined) return undefined;
+    if (days === undefined) return days;
 
-    let day: Event[] | undefined = undefined;
-    let days: Event[][] = [];
-
-    sortedEvents.forEach(e => {
-      if (e.startDate === undefined) return;
-
-      if (day == undefined) {
-        day = [e];
-      } else if (day[0].startDate == e.startDate) {
-        day.push(e);
-      } else {
-        days.push(day);
-        day = [e];
-      }
-    });
-    if (day) days.push(day);
-
-    if (days.length == 0) return [];
-
-    let totalHeight = 100; // from header, footer, etc
+    let totalHeight = 100;
+    console.log("heythe", days)
 
     return days
       .map(day =>
@@ -146,7 +53,7 @@ export function DayCalendar({
         }),
       )
       .filter(d => d.length > 0);
-  }, [sortedEvents, maxPageHeight]);
+  }, [days, maxPageHeight]);
 
   return (
     <View>
@@ -160,9 +67,7 @@ export function DayCalendar({
           return (
             <View>
               <View style={styles.header}>
-                <Text style={styles.header1}>
-                  {dayOfWeek}
-                </Text>
+                <Text style={styles.header1}>{dayOfWeek}</Text>
                 <Text style={styles.header2}>{dayAndMonth}</Text>
                 {day.map((e, index) => {
                   const thisDt = new Date(e.startTimestamp ?? 0);
