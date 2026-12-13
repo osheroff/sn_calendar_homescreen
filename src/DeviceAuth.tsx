@@ -11,7 +11,6 @@ import { getPermissions } from './util';
 
 type DeviceAuthBodyProps = {
   isLoading: boolean;
-  refreshToken?: string;
   deviceResponse?: DeviceCodeResponse;
   doLogin: () => void;
 };
@@ -20,13 +19,10 @@ const POLL_AUTH_TIMEOUT = 10 * 60 * 1000;
 
 function DeviceAuthBody({
   isLoading,
-  refreshToken,
   deviceResponse,
   doLogin,
 }: DeviceAuthBodyProps) {
-  if (refreshToken) {
-    return <Text>{refreshToken}</Text>;
-  } else if (deviceResponse === undefined) {
+  if (deviceResponse === undefined) {
     return (
       <TouchableOpacity onPress={doLogin} style={styles.button}>
         <Text style={styles.buttonText}>
@@ -57,7 +53,7 @@ export default function DeviceAuth({
 
   const [deviceResponse, setDeviceResponse] = useState<DeviceCodeResponse>();
 
-  const { refreshToken, afterLogin } = useContext(TokenContext);
+  const { afterLogin } = useContext(TokenContext);
 
   const onError = (error: string) => {
     setDeviceResponse(undefined);
@@ -128,7 +124,6 @@ export default function DeviceAuth({
         isLoading={isLoading}
         doLogin={doLogin}
         deviceResponse={deviceResponse}
-        refreshToken={refreshToken}
       />
       <Text style={styles.errorText}>{error}</Text>
     </View>

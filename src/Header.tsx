@@ -1,8 +1,8 @@
-import {useContext, useState} from 'react';
-import {Pressable, StyleSheet, Text, View} from 'react-native';
-import {TokenContext, useTokenState} from './google';
-import {AppState} from '../AppState';
+import { useContext, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState } from '../AppState';
 import AppSettings from './AppSettings';
+import { TokenContext } from './google';
 
 type HeaderProps = {
   handleClose: () => void;
@@ -10,7 +10,11 @@ type HeaderProps = {
   setAppState: (state: AppState) => void;
 };
 
-export function Header({handleClose, takeSnapshot, setAppState}: HeaderProps) {
+export function Header({
+  handleClose,
+  takeSnapshot,
+  setAppState,
+}: HeaderProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const tokenState = useContext(TokenContext);
 
@@ -24,7 +28,7 @@ export function Header({handleClose, takeSnapshot, setAppState}: HeaderProps) {
         <Pressable
           style={styles.settingsButton}
           onPress={() => setSettingsOpen(true)}>
-          {tokenState.refreshToken && <Text style={styles.closeText}>☰</Text>}
+          {tokenState.loggedIn && <Text style={styles.closeText}>☰</Text>}
         </Pressable>
       </View>
       {settingsOpen && (

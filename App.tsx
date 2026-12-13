@@ -4,22 +4,24 @@
  * @format
  */
 
-import React, {useEffect, useState} from 'react';
+import React, { useEffect, useState } from 'react';
 
-import {StyleSheet, View} from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import {getPermissions} from './src/util';
-import {TokenContext, useTokenState} from './src/google';
-import {Calendar} from './src/Calendar';
+import { AppState } from './AppState';
+import { Calendar } from './src/Calendar';
 import {
   CalendarStoreContext,
   getStoredCalendars,
   useCalendarStoreState,
 } from './src/CalendarStore';
-import {AppState} from './AppState';
+import { TokenContext, useTokenState } from './src/google';
+import { getPermissions } from './src/util';
 
-import MainView from './src/MainView';
 import Header from './src/Header';
+import MainView from './src/MainView';
+
+const REFRESH_INTERVAL_MINUTES = 15;
 
 export function App(): React.JSX.Element {
   const [calendarList, setCalendarList] = useState<Calendar[]>();
@@ -50,6 +52,16 @@ export function App(): React.JSX.Element {
       }
     };
     doInit();
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(
+      () => calendarStoreState.refresh(),
+      REFRESH_INTERVAL_MINUTES * 60 * 1000,
+    );
+    return () => {
+      clearInterval(timer);
+    };
   }, []);
 
   if (hideAllUI) {

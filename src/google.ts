@@ -1,12 +1,10 @@
-import {createContext, useEffect, useMemo, useState} from 'react';
+import { createContext, useCallback, useRef, useState } from 'react';
 import * as Keychain from 'react-native-keychain';
-import {log} from './util';
+import { log } from './util';
 
-const keychainOptions = {service: 'com.sn_calendar_homescreen'};
+const keychainOptions = { service: 'com.sn_calendar_homescreen' };
 
 export type TokenProps = {
-  accessToken?: string;
-  refreshToken?: string;
   afterLogin: (
     accessToken: string,
     refreshToken: string,
@@ -14,10 +12,11 @@ export type TokenProps = {
   ) => void;
   logout: () => void;
   initCredentials: () => Promise<string | undefined>;
-  fetchWithRefresh?: (
+  fetchWithRefresh: (
     input: string | URL | Request,
     init: RequestInit,
   ) => Promise<Response>;
+  loggedIn: boolean;
 };
 
 export type TokenResponse = {
@@ -117,59 +116,74 @@ export async function fetchDeviceCode() {
 
   const json = await result.json();
   if (result.status == 200) {
-    return {isError: false, ...json} as ErrorResponse;
+    return { isError: false, ...json } as ErrorResponse;
   } else {
-    return {isError: true, ...json} as DeviceCodeResponse;
+    return { isError: true, ...json } as DeviceCodeResponse;
   }
 }
 
 export function useTokenState(): TokenProps {
-  const [refreshToken, setRefreshToken] = useState<string | undefined>();
-  const [accessToken, setAccessToken] = useState<string | undefined>();
+  const refreshToken = useRef<string | undefined>(undefined);
+  const accessToken = useRef<string | undefined>(undefined);
+  const tokenExchange = useRef<
+    Promise<TokenResponse | ErrorResponse> | undefined
+  >(undefined);
+  const [loggedIn, setLoggedIn] = useState(false);
 
-  async function exchangeRefreshToken(token: string) {
-    const tokenResponse = await fetchToken(token);
+  async function exchangeRefreshToken() {
+    if (tokenExchange.current === undefined) {
+      tokenExchange.current = fetchToken(refreshToken.current);
+    }
+
+    log(`awaiting refresh token`);
+    const tokenResponse = await tokenExchange.current;
+    tokenExchange.current = undefined;
+
     if (!tokenResponse.isError) {
       log(`received access token`);
-      setAccessToken(tokenResponse.access_token);
+      accessToken.current = tokenResponse.access_token;
       return tokenResponse.access_token;
     } else {
       log(`error refreshing access token`);
-      setRefreshToken(undefined);
-      setAccessToken(undefined);
+      refreshToken.current = undefined;
+      accessToken.current = undefined;
       return undefined;
     }
   }
 
-  const fetchWithRefresh = useMemo(() => {
-    if (refreshToken === undefined) {
-      return undefined;
-    }
-
-    return async (
+  const fetchWithRefresh = useCallback(
+    async (
       input: string | URL | Request,
       init: RequestInit,
     ): Promise<Response> => {
+      if (refreshToken.current === undefined) {
+        return new Response();
+      }
+
+      if (accessToken.current === undefined) {
+        await exchangeRefreshToken();
+      }
+
       let headers = {
         ...(init.headers ?? {}),
-        Authorization: `Bearer ${accessToken}`,
+        Authorization: `Bearer ${accessToken.current}`,
       };
 
-      const resp = await fetch(input, {...init, headers});
+      const resp = await fetch(input, { ...init, headers });
       log(`fetched ${input}`, resp.status);
 
-      if (resp.status == 401 && refreshToken) {
-        log(`refreshing token`);
+      if (resp.status == 401 && refreshToken.current) {
+        const token = await exchangeRefreshToken();
 
-        const token = await exchangeRefreshToken(refreshToken);
         if (token !== undefined) {
           headers['Authorization'] = `Bearer ${token}`;
-          return fetch(input, {...init, headers});
+          return fetch(input, { ...init, headers });
         }
       }
       return resp;
-    };
-  }, [accessToken, refreshToken]);
+    },
+    [],
+  );
 
   async function initCredentials() {
     let storedToken: string | null = null;
@@ -188,48 +202,40 @@ export function useTokenState(): TokenProps {
     }
 
     if (storedToken) {
-      setRefreshToken(storedToken);
-      return await exchangeRefreshToken(storedToken);
+      refreshToken.current = storedToken;
+      const accessToken = await exchangeRefreshToken();
+      setLoggedIn(!!accessToken);
+      return accessToken;
     }
   }
 
-  useEffect(() => {
-    if (!refreshToken) {
-      return;
-    }
-
+  function persistRefreshToken(token: string | undefined) {
     try {
-      Keychain.setGenericPassword('session', refreshToken, keychainOptions);
+      Keychain.setGenericPassword('session', token ?? '', keychainOptions);
     } catch {
-      localStorage.setItem('sn-calendar-refresh-token', refreshToken);
+      localStorage.setItem('sn-calendar-refresh-token', token ?? '');
     }
-
-    if (!accessToken) {
-      exchangeRefreshToken(refreshToken);
-    }
-  }, [refreshToken]);
-
-  function afterLogin(
-    accessToken: string,
-    refreshToken: string,
-    expiresIn: number,
-  ) {
-    setAccessToken(accessToken);
-    setRefreshToken(refreshToken);
+  }
+  function afterLogin(access: string, refresh: string, expiresIn: number) {
+    accessToken.current = access;
+    refreshToken.current = refresh;
+    setLoggedIn(true);
+    persistRefreshToken(refreshToken.current);
   }
 
   function logout() {
-    setAccessToken(undefined);
-    setRefreshToken(undefined);
+    accessToken.current = undefined;
+    refreshToken.current = undefined;
+    persistRefreshToken(undefined);
+    setLoggedIn(false);
   }
 
   return {
-    accessToken,
     initCredentials,
-    refreshToken,
     afterLogin,
     logout,
     fetchWithRefresh,
+    loggedIn,
   };
 }
 
@@ -237,5 +243,7 @@ export const TokenContext = createContext<TokenProps>({
   afterLogin: () => {},
   logout: () => {},
   initCredentials: async () => {},
-  fetchWithRefresh: undefined,
+  fetchWithRefresh: async (input: string | URL | Request, init: RequestInit) =>
+    new Response(),
+  loggedIn: false,
 });

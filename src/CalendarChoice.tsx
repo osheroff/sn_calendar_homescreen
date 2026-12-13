@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useEffect, useState } from 'react';
+import React, { useCallback, useContext, useEffect } from 'react';
 import { Button, StyleSheet, Text, View } from 'react-native';
 import { Calendar, getCalendars } from './Calendar';
 import { getStoredCalendars, setStoredCalendars } from './CalendarStore';
@@ -17,8 +17,7 @@ export default function CalendarChoice({
   calendarList,
   setCalendarList,
 }: CalendarChoiceProps): React.JSX.Element {
-  const { accessToken } = useContext(TokenContext);
-  const [isLoading, setIsLoading] = useState();
+  const { loggedIn } = useContext(TokenContext);
 
   async function persistCalendarList(list: Calendar[]) {
     setCalendarList(list);
@@ -26,7 +25,7 @@ export default function CalendarChoice({
   }
 
   useEffect(() => {
-    const doFetch = async (token: string) => {
+    const doFetch = async () => {
       const storedCalendars = await getStoredCalendars();
       setCalendarList(storedCalendars);
 
@@ -36,15 +35,15 @@ export default function CalendarChoice({
         }),
       );
 
-      const calendars = await getCalendars(token);
+      const calendars = await getCalendars();
 
       await persistCalendarList(
         calendars.map(c => ({ ...c, snEnabled: enabledMap[c.id] })),
       );
     };
 
-    accessToken && doFetch(accessToken);
-  }, [accessToken]);
+    loggedIn && doFetch();
+  }, [loggedIn]);
 
   const flipCalendar = useCallback(
     (flip: Calendar) => {
@@ -61,10 +60,6 @@ export default function CalendarChoice({
     },
     [calendarList],
   );
-
-  if (accessToken === undefined) {
-    return <></>;
-  }
 
   return (
     <View>

@@ -24,10 +24,6 @@ export function DayCalendar({}: DayCalendarProps): React.JSX.Element {
     getMaxHeight();
   }, []);
 
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
-
   const eventsByDay = useMemo(() => {
     if (days === undefined) return days;
 

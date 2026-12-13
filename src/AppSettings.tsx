@@ -1,8 +1,8 @@
-import {Pressable, StyleSheet, Text, View} from 'react-native';
-import {TokenContext} from './google';
-import {useContext} from 'react';
+import { useContext } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState } from '../AppState';
+import { TokenContext } from './google';
 import GlobalStyles from './styles';
-import {AppState} from '../AppState';
 
 type AppSettingsProps = {
   onClose: () => void;
@@ -15,13 +15,13 @@ type MenuItemProps = {
   isLast?: boolean;
 };
 
-function MenuItem({onPress, title, isLast}: MenuItemProps) {
-  const lastStyle = isLast ? {borderBottomWidth: 0} : [];
+function MenuItem({ onPress, title, isLast }: MenuItemProps) {
+  const lastStyle = isLast ? { borderBottomWidth: 0 } : [];
   return (
     <Pressable onPress={onPress}>
       <View style={[GlobalStyles.listItem, styles.menuItem, lastStyle]}>
         <Text style={styles.menuItemText}>{title}</Text>
-        <Text style={{fontSize: 30}}>→</Text>
+        <Text style={{ fontSize: 30 }}>→</Text>
       </View>
     </Pressable>
   );
@@ -32,7 +32,7 @@ export default function AppSettings({
   setAppState,
   takeSnapshot,
 }: AppSettingsProps): React.JSX.Element {
-  const {logout, refreshToken} = useContext(TokenContext);
+  const { logout } = useContext(TokenContext);
 
   function doLogOut() {
     logout();
@@ -45,7 +45,6 @@ export default function AppSettings({
     onClose();
   }
 
-
   return (
     <>
       <View style={styles.container}>
@@ -53,7 +52,7 @@ export default function AppSettings({
         <MenuItem title="Snapshot" onPress={takeSnapshot} />
         <MenuItem title="Log Out" onPress={doLogOut} isLast={true} />
       </View>
-      <Pressable onPress={onClose} style={styles.overlay}/>
+      <Pressable onPress={onClose} style={styles.overlay} />
     </>
   );
 }

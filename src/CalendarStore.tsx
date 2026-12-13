@@ -1,5 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, useCallback, useMemo, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { Calendar } from './Calendar';
 import type { Event } from './Event';
 import { TokenProps } from './google';
@@ -84,9 +90,11 @@ async function fetchAllEntries(
 ) {
   if (fetchWithRefresh === undefined) return;
 
-  const promises = calendars.map(async c => {
-    return await fetchCalendarEntries(c, fetchWithRefresh);
-  });
+  const promises = calendars
+    .filter(c => c.snEnabled)
+    .map(async c => {
+      return await fetchCalendarEntries(c, fetchWithRefresh);
+    });
 
   const eventList = (await Promise.all(promises)).flatMap(e => e);
   setEventList(processEventList(eventList));
@@ -104,6 +112,8 @@ export function useCalendarStoreState(
     if (calendarList && fetchWithRefresh)
       fetchAllEntries(calendarList, fetchWithRefresh, setEventList);
   }, [fetchWithRefresh, calendarList]);
+
+  useEffect(() => refresh(), [calendarList]);
 
   const sortedEvents = useMemo(() => {
     if (eventList === undefined) return eventList;

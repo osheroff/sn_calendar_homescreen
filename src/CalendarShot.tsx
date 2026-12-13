@@ -1,26 +1,17 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useContext, useEffect, useRef } from 'react';
 import { StyleSheet } from 'react-native';
 import RNFS from 'react-native-fs';
 import ViewShot, { ViewShotRef } from 'react-native-view-shot';
+import { CalendarStoreContext } from './CalendarStore';
 import { DayCalendar } from './DayCalendar';
-import { log } from './util';
 
 type CalendarShotProps = {};
 
 export default function CalendarShot({}: CalendarShotProps) {
   const ref = useRef<ViewShotRef>(undefined);
-
-  useEffect(() => {
-    const timer = setInterval(async () => {});
-
-    takeSnapshot();
-  });
-  setTimeout(() => {}, 5000);
+  const { days } = useContext(CalendarStoreContext);
 
   const takeSnapshot = useCallback(() => {
-    log('in takeSnapshot.  ref', ref);
-    log('ref.current', ref.current);
-
     ref.current
       ?.capture()
       .then(async uri => {
@@ -41,6 +32,8 @@ export default function CalendarShot({}: CalendarShotProps) {
       })
       .catch(console.error);
   }, []);
+
+  useEffect(takeSnapshot, [days]);
 
   return (
     <ViewShot ref={ref} style={styles.viewShotContainer}>
