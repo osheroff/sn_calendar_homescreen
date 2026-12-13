@@ -22,7 +22,7 @@ import CalendarShot from './src/CalendarShot';
 import Header from './src/Header';
 import MainView from './src/MainView';
 
-const REFRESH_INTERVAL_MINUTES = 20;
+const REFRESH_INTERVAL_MINUTES = 1;
 
 export function App(): React.JSX.Element {
   const [calendarList, setCalendarList] = useState<Calendar[]>();

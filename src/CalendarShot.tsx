@@ -2,10 +2,10 @@ import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import RNFS from 'react-native-fs';
 import ViewShot, { ViewShotRef } from 'react-native-view-shot';
+import NativeLockScreenBridge from '../specs/NativeLockScreenBridge';
 import { CalendarStoreContext } from './CalendarStore';
 import { DayCalendar } from './DayCalendar';
 import { log } from './util';
-
 type CalendarShotProps = {};
 
 export default function CalendarShot({}: CalendarShotProps) {
@@ -19,15 +19,11 @@ export default function CalendarShot({}: CalendarShotProps) {
       .then(async uri => {
         const fileURI = new URL(uri);
 
-        const LockScreenBridge = await import(
-          '../specs/NativeLockScreenBridge'
-        );
-
         const lockScreen = '/sdcard/MyStyle/test-capture-1.png';
         await RNFS.copyFile(fileURI.pathname, lockScreen);
 
         // @ts-ignore
-        const r1 = await LockScreenBridge?.setLockScreen(lockScreen);
+        const r1 = await NativeLockScreenBridge.setLockScreen(lockScreen);
       })
       .catch(console.error);
   }, []);
