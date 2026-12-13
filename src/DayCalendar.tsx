@@ -1,20 +1,17 @@
-import {useContext, useEffect, useMemo, useState} from 'react';
-import {Calendar} from './Calendar';
-import {TokenContext} from './google';
+import { useContext, useEffect, useMemo, useState } from 'react';
 
-import {formatEventLength, type Event} from './Event';
-import {StyleSheet, Text, View} from 'react-native';
-import {format} from 'date-fns';
-import {PluginCommAPI} from 'sn-plugin-lib';
-import {log} from './util';
-import {CalendarStoreContext} from './CalendarStore';
+import { format } from 'date-fns';
+import { StyleSheet, Text, View } from 'react-native';
+import { PluginCommAPI } from 'sn-plugin-lib';
+import { CalendarStoreContext } from './CalendarStore';
+import { formatEventLength } from './Event';
 
 export type DayCalendarProps = {};
 
 export function DayCalendar({}: DayCalendarProps): React.JSX.Element {
   const [maxPageHeight, setMaxPageHeight] = useState<number>(936);
 
-  const {days, refresh} = useContext(CalendarStoreContext);
+  const { days, refresh } = useContext(CalendarStoreContext);
 
   useEffect(() => {
     async function getMaxHeight() {
@@ -28,15 +25,13 @@ export function DayCalendar({}: DayCalendarProps): React.JSX.Element {
   }, []);
 
   useEffect(() => {
-    refresh()
-  }, [refresh]
-  );
+    refresh();
+  }, [refresh]);
 
   const eventsByDay = useMemo(() => {
     if (days === undefined) return days;
 
     let totalHeight = 100;
-    console.log("heythe", days)
 
     return days
       .map(day =>
@@ -89,7 +84,7 @@ export function DayCalendar({}: DayCalendarProps): React.JSX.Element {
                     <View
                       style={[
                         styles.event,
-                        {borderBottomWidth: index == day.length - 1 ? 0 : 1},
+                        { borderBottomWidth: index == day.length - 1 ? 0 : 1 },
                       ]}>
                       <View style={styles.eventTime}>
                         <Text style={styles.eventTimeText}>{startTime}</Text>
@@ -110,8 +105,8 @@ export function DayCalendar({}: DayCalendarProps): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  header: {paddingBottom: 30},
-  header1: {fontSize: 20, color: '#999'},
+  header: { paddingBottom: 30 },
+  header1: { fontSize: 20, color: '#999' },
   header2: {
     fontSize: 36,
     color: '#000',
@@ -126,11 +121,11 @@ const styles = StyleSheet.create({
     paddingBottom: 35,
     borderBottomColor: '#bbb',
   },
-  eventTime: {marginRight: 40, width: 120},
-  eventTimeText: {fontFamily: 'monospace', fontSize: 24, color: '#666'},
+  eventTime: { marginRight: 40, width: 120 },
+  eventTimeText: { fontFamily: 'monospace', fontSize: 24, color: '#666' },
   eventDescription: {},
-  eventSummary: {fontSize: 24, fontWeight: 'semibold'},
-  eventDetails: {fontSize: 24, color: '#666'},
+  eventSummary: { fontSize: 24, fontWeight: 'semibold' },
+  eventDetails: { fontSize: 24, color: '#666' },
 });
 
 const dayHeight = styles.header1.fontSize + styles.header.paddingBottom;

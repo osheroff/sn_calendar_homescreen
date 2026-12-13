@@ -1,9 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {Calendar} from './Calendar';
-import type {Event} from './Event';
-import {createContext, useCallback, useContext, useMemo, useState} from 'react';
-import {TokenContext, TokenProps} from './google';
-import {log} from './util';
+import { createContext, useCallback, useMemo, useState } from 'react';
+import { Calendar } from './Calendar';
+import type { Event } from './Event';
+import { TokenProps } from './google';
 
 export async function getStoredCalendars() {
   const json = await AsyncStorage.getItem('sn-calendars.calendarList');
@@ -64,7 +63,7 @@ async function fetchCalendarEntries(calendar: Calendar, fetchWithRefresh: any) {
 
 function processEventList(events: Event[]) {
   return events.map(e => {
-    let newEvent = {...e};
+    let newEvent = { ...e };
     if (e.start.dateTime) {
       const date = Date.parse(e.start.dateTime);
       newEvent.startTimestamp = date;
@@ -114,8 +113,6 @@ export function useCalendarStoreState(
     });
   }, [eventList]);
 
-  console.log('sortedEvents', sortedEvents);
-
   const eventsByDay = useMemo(() => {
     if (sortedEvents === undefined) return undefined;
 
@@ -141,6 +138,5 @@ export function useCalendarStoreState(
     return days;
   }, [sortedEvents]);
 
-  console.log('eventsByDay', eventsByDay);
-  return {refresh, days: eventsByDay};
+  return { refresh, days: eventsByDay };
 }

@@ -1,28 +1,21 @@
-import ViewShot, { ViewShotRef } from 'react-native-view-shot';
-import {Calendar} from './Calendar';
-import {DayCalendar} from './DayCalendar';
 import { useCallback, useEffect, useRef } from 'react';
-import RNFS from 'react-native-fs';
-import { log } from './util';
 import { StyleSheet } from 'react-native';
+import RNFS from 'react-native-fs';
+import ViewShot, { ViewShotRef } from 'react-native-view-shot';
+import { DayCalendar } from './DayCalendar';
+import { log } from './util';
 
-type CalendarShotProps = {
-};
+type CalendarShotProps = {};
 
 export default function CalendarShot({}: CalendarShotProps) {
   const ref = useRef<ViewShotRef>(undefined);
 
   useEffect(() => {
-    const timer = setInterval(async () => {
-
-    })
+    const timer = setInterval(async () => {});
 
     takeSnapshot();
-
-  })
-  setTimeout(() => {
-  }, 5000);
-
+  });
+  setTimeout(() => {}, 5000);
 
   const takeSnapshot = useCallback(() => {
     log('in takeSnapshot.  ref', ref);
@@ -33,7 +26,9 @@ export default function CalendarShot({}: CalendarShotProps) {
       .then(async uri => {
         const fileURI = new URL(uri);
 
-        const LockScreenBridge = await import('../specs/NativeLockScreenBridge')
+        const LockScreenBridge = await import(
+          '../specs/NativeLockScreenBridge'
+        );
         await RNFS.copyFile(
           fileURI.pathname,
           '/sdcard/MyStyle/test-capture-1.png',
@@ -46,7 +41,6 @@ export default function CalendarShot({}: CalendarShotProps) {
       })
       .catch(console.error);
   }, []);
-
 
   return (
     <ViewShot ref={ref} style={styles.viewShotContainer}>

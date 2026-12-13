@@ -1,6 +1,5 @@
-import React, {useContext, useState} from 'react';
-import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
-import {getPermissions, log} from './util';
+import React, { useContext, useState } from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import QRCode from 'react-qr-code';
 import {
   DeviceCodeResponse,
@@ -8,7 +7,7 @@ import {
   fetchToken,
   TokenContext,
 } from './google';
-
+import { getPermissions } from './util';
 
 type DeviceAuthBodyProps = {
   isLoading: boolean;
@@ -47,16 +46,18 @@ function DeviceAuthBody({
 }
 
 type DeviceAuthProps = {
-  onLogin: () => void
+  onLogin: () => void;
 };
 
-export default function DeviceAuth({onLogin}: DeviceAuthProps): React.JSX.Element {
+export default function DeviceAuth({
+  onLogin,
+}: DeviceAuthProps): React.JSX.Element {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string>();
 
   const [deviceResponse, setDeviceResponse] = useState<DeviceCodeResponse>();
 
-  const {refreshToken, afterLogin} = useContext(TokenContext);
+  const { refreshToken, afterLogin } = useContext(TokenContext);
 
   const onError = (error: string) => {
     setDeviceResponse(undefined);
@@ -122,7 +123,7 @@ export default function DeviceAuth({onLogin}: DeviceAuthProps): React.JSX.Elemen
   };
 
   return (
-    <View style={{padding: 16, height: '33%', alignItems: 'center'}}>
+    <View style={{ padding: 16, height: '33%', alignItems: 'center' }}>
       <DeviceAuthBody
         isLoading={isLoading}
         doLogin={doLogin}

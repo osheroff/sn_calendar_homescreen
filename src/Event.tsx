@@ -1,14 +1,13 @@
-
 type EventPerson = {
-    email: string;
-    displayName: string;
-}
+  email: string;
+  displayName: string;
+};
 
 type EventDate = {
-    date: string;
-    dateTime: string;
-    timeZone: string
-}
+  date: string;
+  dateTime: string;
+  timeZone: string;
+};
 
 export type Event = {
   id: string;
@@ -21,7 +20,7 @@ export type Event = {
   startTimestamp?: number;
   startDate?: string;
   atendees: EventPerson[];
-}
+};
 
 export function formatEventLength(lengthSeconds: number) {
   let arr = [];
@@ -41,6 +40,5 @@ export function formatEventLength(lengthSeconds: number) {
   if (lengthMinutes) {
     arr.push(`${lengthMinutes} minutes`);
   }
-  return arr.join(',');
+  return arr.join(' ');
 }
-

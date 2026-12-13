@@ -7,22 +7,26 @@ export type Calendar = {
 };
 
 export async function getCalendars(accessToken: string) {
-  const result = await fetch('https://www.googleapis.com/calendar/v3/users/me/calendarList', {
-    headers: {
-      Authorization: 'Bearer ' + accessToken,
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
+  const result = await fetch(
+    'https://www.googleapis.com/calendar/v3/users/me/calendarList',
+    {
+      headers: {
+        Authorization: 'Bearer ' + accessToken,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
     },
-  });
+  );
 
-  if ( result.status != 200 ) {
-    throw new Error(`error fetching calendars: ${result.status}`)
+  if (result.status != 200) {
+    throw new Error(`error fetching calendars: ${result.status}`);
   }
 
-  const json = await result.json()
-  return json.items as Calendar[]
+  const json = await result.json();
+  return json.items as Calendar[];
 }
 
-export async function getCalendarEntries(accessToken: string, calendar: Calendar) {
-
-}
+export async function getCalendarEntries(
+  accessToken: string,
+  calendar: Calendar,
+) {}

@@ -1,9 +1,9 @@
-import {StyleSheet, View} from 'react-native';
-import {Calendar} from './Calendar';
-import DeviceAuth from './DeviceAuth';
-import {AppState} from '../AppState';
+import { StyleSheet, View } from 'react-native';
+import { AppState } from '../AppState';
+import { Calendar } from './Calendar';
 import CalendarChoice from './CalendarChoice';
-import {DayCalendar} from './DayCalendar';
+import { DayCalendar } from './DayCalendar';
+import DeviceAuth from './DeviceAuth';
 
 type MainViewProps = {
   calendarList?: Calendar[];
@@ -22,12 +22,12 @@ export function MainView({
     <>
       <View style={styles.mainContainer}>
         {appState == AppState.NeedsLogin && (
-          <View style={{flex: 1}}>
+          <View style={{ flex: 1 }}>
             <DeviceAuth onLogin={() => setAppState(AppState.ChooseCalendars)} />
           </View>
         )}
         {appState == AppState.ChooseCalendars && (
-          <View style={{flex: 1}}>
+          <View style={{ flex: 1 }}>
             <CalendarChoice
               calendarList={calendarList}
               setCalendarList={setCalendarList}
@@ -35,9 +35,7 @@ export function MainView({
             />
           </View>
         )}
-        {appState == AppState.Main && (
-          <DayCalendar/>
-        )}
+        {appState == AppState.Main && <DayCalendar />}
       </View>
     </>
   );

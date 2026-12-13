@@ -1,11 +1,10 @@
-import {Image, Pressable} from 'react-native';
+import { Image, Pressable } from 'react-native';
 
 export type SNSwitchProps = {
   value: boolean;
   onToggle: (value: boolean) => void;
 };
 
-      // <Image source={value ? imgOn : imgOff} style={{height: 50, width: 30}} />
 export default function SNSwitch({
   value,
   onToggle,
@@ -15,7 +14,10 @@ export default function SNSwitch({
 
   return (
     <Pressable onPress={() => onToggle(!value)}>
-      <Image source={value ? imgOn : imgOff} style={{width: 60, height: 33}} />
+      <Image
+        source={value ? imgOn : imgOff}
+        style={{ width: 60, height: 33 }}
+      />
     </Pressable>
   );
 }

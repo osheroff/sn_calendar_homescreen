@@ -1,10 +1,10 @@
-import React, {useCallback, useContext, useEffect, useState} from 'react';
-import {Button, StyleSheet, Switch, Text, View} from 'react-native';
-import {Calendar, getCalendars} from './Calendar';
-import {TokenContext} from './google';
-import GlobalStyles from './styles';
+import React, { useCallback, useContext, useEffect, useState } from 'react';
+import { Button, StyleSheet, Text, View } from 'react-native';
+import { Calendar, getCalendars } from './Calendar';
+import { getStoredCalendars, setStoredCalendars } from './CalendarStore';
+import { TokenContext } from './google';
 import SNSwitch from './SNSwitch';
-import {getStoredCalendars, setStoredCalendars} from './CalendarStore';
+import GlobalStyles from './styles';
 
 type CalendarChoiceProps = {
   close: () => void;
@@ -17,7 +17,7 @@ export default function CalendarChoice({
   calendarList,
   setCalendarList,
 }: CalendarChoiceProps): React.JSX.Element {
-  const {accessToken} = useContext(TokenContext);
+  const { accessToken } = useContext(TokenContext);
   const [isLoading, setIsLoading] = useState();
 
   async function persistCalendarList(list: Calendar[]) {
@@ -39,7 +39,7 @@ export default function CalendarChoice({
       const calendars = await getCalendars(token);
 
       await persistCalendarList(
-        calendars.map(c => ({...c, snEnabled: enabledMap[c.id]})),
+        calendars.map(c => ({ ...c, snEnabled: enabledMap[c.id] })),
       );
     };
 
@@ -52,7 +52,7 @@ export default function CalendarChoice({
 
       const newList = calendarList.map(c => {
         if (c.id === flip.id) {
-          return {...flip, snEnabled: !flip.snEnabled};
+          return { ...flip, snEnabled: !flip.snEnabled };
         } else {
           return c;
         }
@@ -69,7 +69,7 @@ export default function CalendarChoice({
   return (
     <View>
       <Text style={GlobalStyles.headerText}>Choose your calendars:</Text>
-      <View style={{borderBottomWidth: 1, marginLeft: 20, marginRight: 20}} />
+      <View style={{ borderBottomWidth: 1, marginLeft: 20, marginRight: 20 }} />
       {calendarList &&
         calendarList.map(c => (
           <View style={GlobalStyles.listItem} key={c.id}>
@@ -77,7 +77,7 @@ export default function CalendarChoice({
             <SNSwitch value={c.snEnabled} onToggle={() => flipCalendar(c)} />
           </View>
         ))}
-      <View style={{flexDirection: 'row', justifyContent: 'flex-end'}}>
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
         <View style={styles.doneButton}>
           <Button
             title="Done"
@@ -91,7 +91,7 @@ export default function CalendarChoice({
 }
 
 const styles = StyleSheet.create({
-  calendarName: {fontSize: 36},
+  calendarName: { fontSize: 36 },
   doneButton: {
     marginRight: 20,
     marginTop: 30,
