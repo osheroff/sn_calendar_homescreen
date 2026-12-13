@@ -1,13 +1,15 @@
-import { useCallback, useContext, useEffect, useRef } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import RNFS from 'react-native-fs';
 import ViewShot, { ViewShotRef } from 'react-native-view-shot';
 import { CalendarStoreContext } from './CalendarStore';
 import { DayCalendar } from './DayCalendar';
+import { log } from './util';
 
 type CalendarShotProps = {};
 
 export default function CalendarShot({}: CalendarShotProps) {
+  const [eventHash, setEventHash] = useState<number>();
   const ref = useRef<ViewShotRef>(undefined);
   const { days } = useContext(CalendarStoreContext);
 
@@ -35,9 +37,20 @@ export default function CalendarShot({}: CalendarShotProps) {
 
   useEffect(takeSnapshot, [days]);
 
+  const eventHashCallback = useCallback(
+    (hash: number) => {
+      if (hash != eventHash) {
+        log('event hash changed, taking snapshot...');
+        takeSnapshot();
+        setEventHash(hash);
+      }
+    },
+    [eventHash, takeSnapshot],
+  );
+
   return (
     <ViewShot ref={ref} style={styles.viewShotContainer}>
-      <DayCalendar />
+      <DayCalendar setEventHash={eventHashCallback} />
     </ViewShot>
   );
 }
@@ -47,7 +60,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     height: '100%',
     width: '100%',
-    top: '100%',
+    left: 400000,
+    top: 40000,
     padding: 40,
     backgroundColor: '#ffffff',
   },

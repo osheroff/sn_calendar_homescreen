@@ -5,10 +5,15 @@ import { StyleSheet, Text, View } from 'react-native';
 import { PluginCommAPI } from 'sn-plugin-lib';
 import { CalendarStoreContext } from './CalendarStore';
 import { formatEventLength } from './Event';
+import { generateHash } from './util';
 
-export type DayCalendarProps = {};
+export type DayCalendarProps = {
+  setEventHash?: (hash: number) => void;
+};
 
-export function DayCalendar({}: DayCalendarProps): React.JSX.Element {
+export function DayCalendar({
+  setEventHash,
+}: DayCalendarProps): React.JSX.Element {
   const [maxPageHeight, setMaxPageHeight] = useState<number>(936);
 
   const { days, refresh } = useContext(CalendarStoreContext);
@@ -45,6 +50,21 @@ export function DayCalendar({}: DayCalendarProps): React.JSX.Element {
       )
       .filter(d => d.length > 0);
   }, [days, maxPageHeight]);
+
+  useEffect(() => {
+    if (!setEventHash) return;
+
+    let hashString = '';
+    eventsByDay?.forEach(day => {
+      day.forEach(e => {
+        const toHash = [e.summary, e.end.date, e.startTimestamp];
+        hashString += toHash.map(c => (c ?? '').toString()).join(':');
+      });
+    });
+    if (hashString != '') {
+      setEventHash(generateHash(hashString));
+    }
+  }, [eventsByDay, setEventHash]);
 
   return (
     <View>

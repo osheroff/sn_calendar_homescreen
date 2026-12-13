@@ -18,10 +18,11 @@ import {
 import { TokenContext, useTokenState } from './src/google';
 import { getPermissions } from './src/util';
 
+import CalendarShot from './src/CalendarShot';
 import Header from './src/Header';
 import MainView from './src/MainView';
 
-const REFRESH_INTERVAL_MINUTES = 15;
+const REFRESH_INTERVAL_MINUTES = 20;
 
 export function App(): React.JSX.Element {
   const [calendarList, setCalendarList] = useState<Calendar[]>();
@@ -86,7 +87,7 @@ export function App(): React.JSX.Element {
             />
           )}
         </View>
-        {/* {appState == AppState.Main && (<CalendarShot/>) */}
+        {appState == AppState.Main && <CalendarShot />}
       </CalendarStoreContext>
     </TokenContext>
   );
