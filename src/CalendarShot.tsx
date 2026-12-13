@@ -22,15 +22,12 @@ export default function CalendarShot({}: CalendarShotProps) {
         const LockScreenBridge = await import(
           '../specs/NativeLockScreenBridge'
         );
-        await RNFS.copyFile(
-          fileURI.pathname,
-          '/sdcard/MyStyle/test-capture-1.png',
-        );
+
+        const lockScreen = '/sdcard/MyStyle/test-capture-1.png';
+        await RNFS.copyFile(fileURI.pathname, lockScreen);
 
         // @ts-ignore
-        const r1 = await LockScreenBridge?.setLockScreen(
-          '/sdcard/MyStyle/test-capture-1.png',
-        );
+        const r1 = await LockScreenBridge?.setLockScreen(lockScreen);
       })
       .catch(console.error);
   }, []);
