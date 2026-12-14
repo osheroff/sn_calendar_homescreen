@@ -1,23 +1,24 @@
 import React, { useCallback, useContext, useEffect } from 'react';
 import { Button, StyleSheet, Text, View } from 'react-native';
 import { Calendar, getCalendars } from './Calendar';
-import { getStoredCalendars, setStoredCalendars } from './CalendarStore';
+import {
+  CalendarStoreContext,
+  getStoredCalendars,
+  setStoredCalendars,
+} from './CalendarStore';
 import { TokenContext } from './google';
 import SNSwitch from './SNSwitch';
 import GlobalStyles from './styles';
 
 type CalendarChoiceProps = {
   close: () => void;
-  calendarList?: Calendar[];
-  setCalendarList: (calendars?: Calendar[]) => void;
 };
 
 export default function CalendarChoice({
   close,
-  calendarList,
-  setCalendarList,
 }: CalendarChoiceProps): React.JSX.Element {
   const { loggedIn } = useContext(TokenContext);
+  const { calendarList, setCalendarList } = useContext(CalendarStoreContext);
 
   async function persistCalendarList(list: Calendar[]) {
     setCalendarList(list);

@@ -9,6 +9,7 @@ import {
 import { Calendar } from './Calendar';
 import type { Event } from './Event';
 import { TokenProps } from './google';
+import { log } from './util';
 
 export async function getStoredCalendars() {
   const json = await AsyncStorage.getItem('sn-calendars.calendarList');
@@ -29,11 +30,15 @@ export type CalendarDay = Event[];
 export type CalendarStoreContextProps = {
   refresh: () => void;
   days?: CalendarDay[];
+  calendarList?: Calendar[];
+  setCalendarList: (calendars?: Calendar[]) => void;
 };
 
 export const CalendarStoreContext = createContext<CalendarStoreContextProps>({
   refresh: async () => {},
   days: [],
+  calendarList: undefined,
+  setCalendarList: c => {},
 });
 
 async function fetchCalendarEntries(calendar: Calendar, fetchWithRefresh: any) {
@@ -102,13 +107,18 @@ async function fetchAllEntries(
 
 export function useCalendarStoreState(
   tokenState: TokenProps,
-  calendarList?: Calendar[],
 ): CalendarStoreContextProps {
+  const [calendarList, setCalendarList] = useState<Calendar[]>();
   const [eventList, setEventList] = useState<Event[]>();
 
   const fetchWithRefresh = tokenState.fetchWithRefresh;
 
   const refresh = useCallback(() => {
+    log('enter refresh', {
+      calendarListLength: calendarList?.length,
+      fetchWithRefresh,
+    });
+
     if (calendarList && fetchWithRefresh)
       fetchAllEntries(calendarList, fetchWithRefresh, setEventList);
   }, [fetchWithRefresh, calendarList]);
@@ -148,5 +158,5 @@ export function useCalendarStoreState(
     return days;
   }, [sortedEvents]);
 
-  return { refresh, days: eventsByDay };
+  return { refresh, days: eventsByDay, calendarList, setCalendarList };
 }

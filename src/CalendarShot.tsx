@@ -1,5 +1,5 @@
-import { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { useCallback, useContext, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import RNFS from 'react-native-fs';
 import ViewShot, { ViewShotRef } from 'react-native-view-shot';
 import NativeLockScreenBridge from '../specs/NativeLockScreenBridge';
@@ -27,8 +27,6 @@ export default function CalendarShot({}: CalendarShotProps) {
       })
       .catch(console.error);
   }, []);
-
-  useEffect(takeSnapshot, [days]);
 
   const eventHashCallback = useCallback(
     (hash: number) => {
