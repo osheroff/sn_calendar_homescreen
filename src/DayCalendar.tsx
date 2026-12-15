@@ -3,7 +3,7 @@ import { useContext, useEffect, useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { Platform, StyleSheet, View } from 'react-native';
 import DeviceInfo from 'react-native-device-info';
-import { Canvas, matchFont, Text } from 'react-native-skia';
+import { Canvas, Line, matchFont, Text } from 'react-native-skia';
 import { PluginCommAPI } from 'sn-plugin-lib';
 import { CalendarStoreContext } from './CalendarStore';
 import { formatEventLength } from './Event';
@@ -16,8 +16,8 @@ export type DayCalendarProps = {
 export function DayCalendar({
   setEventHash,
 }: DayCalendarProps): React.JSX.Element {
-  const [maxPageHeight, setMaxPageHeight] = useState<number>(936);
-  const [pageWidth, setPageWidth] = useState<number>(1440);
+  const [pageWidth, setPageWidth] = useState<number>(1404);
+  const [maxPageHeight, setMaxPageHeight] = useState<number>(1872);
 
   const { days, refresh } = useContext(CalendarStoreContext);
 
@@ -91,14 +91,26 @@ export function DayCalendar({
       color: '#999',
       fontWeight: 600,
       marginTop: 5,
+      marginBottom: 20,
     },
+    eventTime: {
+      fontFamily: 'monospace',
+      fontSize: 24,
+      color: '#666',
+      marginTop: 30,
+    },
+    eventSummary: { fontFamily, fontSize: 24, fontWeight: 400 },
+    eventDetails: { fontFamily, fontSize: 24, color: '#666' },
   };
 
   const dayOfWeekFont = matchFont(styles.dayOfWeek);
   const dateHeaderFont = matchFont(styles.dateHeader);
+  const eventTimeFont = matchFont(styles.eventTime);
+  const eventSummaryFont = matchFont(styles.eventSummary);
+  const eventDetailsFont = matchFont(styles.eventDetails);
 
-  let nextHeight = 50;
-  const marginLeft = 30;
+  let nextHeight = 0;
+  const marginX = 30;
 
   return (
     <Canvas width={pageWidth} height={maxPageHeight}>
@@ -109,28 +121,48 @@ export function DayCalendar({
           const dt = new Date(e.startTimestamp ?? 0);
           const dayOfWeek = format(dt, 'EEEE').toUpperCase();
           const dayAndMonth = format(dt, 'd LLLL');
+
+          const bumpY = (...h: number[]) => {
+            nextHeight += h.reduce((a, b) => a + b, 0);
+            return nextHeight;
+          };
+
           nextHeight +=
             styles.dateHeader.fontSize +
             styles.dateHeader.marginTop +
+            styles.dateHeader.marginBottom +
             styles.dayOfWeek.fontSize;
 
           return (
             <View>
               <Text
-                x={marginLeft}
-                y={headerY}
+                x={marginX}
+                y={bumpY(0)}
                 font={dayOfWeekFont}
                 text={dayOfWeek}
+                color={styles.dayOfWeek.color}
               />
               <Text
-                x={marginLeft}
-                y={
-                  headerY +
-                  styles.dateHeader.fontSize +
-                  styles.dateHeader.marginTop
-                }
+                x={marginX}
+                y={bumpY(
+                  styles.dateHeader.fontSize,
+                  styles.dateHeader.marginTop,
+                )}
                 font={dateHeaderFont}
                 text={dayAndMonth}
+              />
+              <Line
+                p1={{
+                  x: marginX,
+                  y: bumpY(
+                    styles.dateHeader.marginBottom,
+                    styles.dateHeader.fontSize,
+                  ),
+                }}
+                p2={{
+                  x: 800,
+                  y: nextHeight,
+                }}
               />
               {day.map((e, index) => {
                 const thisDt = new Date(e.startTimestamp ?? 0);
@@ -148,23 +180,21 @@ export function DayCalendar({
                   }
                 }
 
-                /*
-                  return (
-                    <View
-                      style={[
-                        styles.event,
-                        { borderBottomWidth: index == day.length - 1 ? 0 : 1 },
-                      ]}>
-                      <View style={styles.eventTime}>
-                        <Text style={styles.eventTimeText}>{startTime}</Text>
-                      </View>
-                      <View style={styles.eventDescription}>
-                        <Text style={styles.eventSummary}>{e.summary}</Text>
-                        <Text style={styles.eventDetails}>{length}</Text>
-                      </View>
-                    </View>
-                  ); */
-                return <></>;
+                return (
+                  <>
+                    <Text
+                      x={marginX}
+                      y={bumpY(styles.eventTime.marginTop)}
+                      font={eventTimeFont}
+                      text={startTime}
+                    />
+                    {/*
+                    <View style={styles.eventDescription}>
+                      <Text style={styles.eventSummary}>{e.summary}</Text>
+                      <Text style={styles.eventDetails}>{length}</Text>
+                    </View> */}
+                  </>
+                );
               })}
             </View>
           );
@@ -196,10 +226,3 @@ const styles = StyleSheet.create({
   eventSummary: { fontSize: 24, fontWeight: 'semibold' },
   eventDetails: { fontSize: 24, color: '#666' },
 });
-
-const dayHeight = styles.header1.fontSize + styles.header.paddingBottom;
-const eventHeight =
-  styles.eventTimeText.fontSize * 2 +
-  styles.event.paddingTop +
-  styles.event.paddingBottom;
-const allDayHeight = eventHeight - styles.eventTimeText.fontSize;
