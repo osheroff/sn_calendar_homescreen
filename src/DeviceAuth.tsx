@@ -7,7 +7,7 @@ import {
   fetchToken,
   TokenContext,
 } from './google';
-import { getPermissions } from './util';
+import { getPermissions, log } from './util';
 
 type DeviceAuthBodyProps = {
   isLoading: boolean;
@@ -87,6 +87,7 @@ export default function DeviceAuth({
         onError(response.error);
       }
     } else {
+      log('received access token, registering it...');
       afterLogin(
         response.access_token,
         response.refresh_token,

@@ -1,6 +1,3 @@
-import { useContext } from 'react';
-import { TokenContext } from './google';
-
 export type Calendar = {
   summary: string;
   description: string;
@@ -9,9 +6,7 @@ export type Calendar = {
   snEnabled: boolean;
 };
 
-export async function getCalendars() {
-  const { fetchWithRefresh } = useContext(TokenContext);
-
+export async function getCalendars(fetchWithRefresh) {
   const result = await fetchWithRefresh(
     'https://www.googleapis.com/calendar/v3/users/me/calendarList',
     {

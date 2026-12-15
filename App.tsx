@@ -48,11 +48,18 @@ export function App(): React.JSX.Element {
       } else if (creds) {
         setAppState(AppState.ChooseCalendars);
       } else {
+        console.log('needs login');
         setAppState(AppState.NeedsLogin);
       }
     };
     doInit();
   }, []);
+
+  useEffect(() => {
+    if (tokenState.loggedIn && !calendarStoreState.calendarList) {
+      setAppState(AppState.ChooseCalendars);
+    }
+  }, [calendarStoreState.calendarList, tokenState.loggedIn]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -69,18 +76,16 @@ export function App(): React.JSX.Element {
     <TokenContext value={tokenState}>
       <CalendarStoreContext value={calendarStoreState}>
         {appState == AppState.Main && <CalendarShot />}
-        {!hideAllUI && (
-          <View style={styles.appContainer}>
-            <Header
-              setAppState={setAppState}
-              handleClose={handleClose}
-              takeSnapshot={() => {}}
-            />
-            {appState != AppState.Init && (
-              <MainView appState={appState} setAppState={setAppState} />
-            )}
-          </View>
-        )}
+        <View style={styles.appContainer}>
+          <Header
+            setAppState={setAppState}
+            handleClose={handleClose}
+            takeSnapshot={() => {}}
+          />
+          {appState != AppState.Init && (
+            <MainView appState={appState} setAppState={setAppState} />
+          )}
+        </View>
       </CalendarStoreContext>
     </TokenContext>
   );

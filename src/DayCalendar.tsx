@@ -2,6 +2,7 @@ import { useContext, useEffect, useMemo, useState } from 'react';
 
 import { format } from 'date-fns';
 import { Platform, StyleSheet, View } from 'react-native';
+import DeviceInfo from 'react-native-device-info';
 import { Canvas, matchFont, Text } from 'react-native-skia';
 import { PluginCommAPI } from 'sn-plugin-lib';
 import { CalendarStoreContext } from './CalendarStore';
@@ -22,6 +23,10 @@ export function DayCalendar({
 
   useEffect(() => {
     async function getMaxHeight() {
+      if (await DeviceInfo.isEmulator()) {
+        return;
+      }
+
       const res = await PluginCommAPI.getPageDisplaySize();
       if (res && res.result) {
         setMaxPageHeight(res.result.height / 2);
@@ -69,7 +74,10 @@ export function DayCalendar({
     }
   }, [eventsByDay, setEventHash]);
 
-  const fontFamily = Platform.select({ ios: 'Helvetica', default: 'serif' });
+  const fontFamily = Platform.select({
+    ios: 'Helvetica',
+    default: 'Helvetica',
+  });
 
   const styles = {
     dayOfWeek: {

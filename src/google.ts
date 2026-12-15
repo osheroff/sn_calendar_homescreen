@@ -189,7 +189,9 @@ export function useTokenState(): TokenProps {
     let storedToken: string | null = null;
 
     try {
-      const credentials = await Keychain.getGenericPassword(keychainOptions);
+      const credentials = await Keychain.getGenericPassword({
+        ...keychainOptions,
+      });
       if (credentials) {
         log('fetched refresh token out of keychain', credentials.password);
         storedToken = credentials.password;
@@ -211,8 +213,12 @@ export function useTokenState(): TokenProps {
 
   function persistRefreshToken(token: string | undefined) {
     try {
-      Keychain.setGenericPassword('session', token ?? '', keychainOptions);
-    } catch {
+      Keychain.setGenericPassword('session', token ?? '', {
+        ...keychainOptions,
+      });
+    } catch (err) {
+      debugger;
+      console.log(err);
       localStorage.setItem('sn-calendar-refresh-token', token ?? '');
     }
   }

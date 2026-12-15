@@ -17,10 +17,11 @@ type CalendarChoiceProps = {
 export default function CalendarChoice({
   close,
 }: CalendarChoiceProps): React.JSX.Element {
-  const { loggedIn } = useContext(TokenContext);
+  const { loggedIn, fetchWithRefresh } = useContext(TokenContext);
   const { calendarList, setCalendarList } = useContext(CalendarStoreContext);
 
   async function persistCalendarList(list: Calendar[]) {
+    console.log('persisting', list);
     setCalendarList(list);
     await setStoredCalendars(list);
   }
@@ -36,7 +37,7 @@ export default function CalendarChoice({
         }),
       );
 
-      const calendars = await getCalendars();
+      const calendars = await getCalendars(fetchWithRefresh);
 
       await persistCalendarList(
         calendars.map(c => ({ ...c, snEnabled: enabledMap[c.id] })),
