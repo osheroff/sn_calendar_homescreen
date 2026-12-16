@@ -1,32 +1,62 @@
-import { useCallback, useContext, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import RNFS from 'react-native-fs';
-import ViewShot, { ViewShotRef } from 'react-native-view-shot';
-import NativeLockScreenBridge from '../specs/NativeLockScreenBridge';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useWindowDimensions } from 'react-native';
+import {
+  drawOffscreen,
+  makeOffscreenSurface,
+} from 'react-native-skia/lib/commonjs/headless';
+import { ViewShotRef } from 'react-native-view-shot';
 import { CalendarStoreContext } from './CalendarStore';
 import { DayCalendar } from './DayCalendar';
-import { log } from './util';
+
+import { Skia as Foo } from 'react-native-skia';
+import { generateHash, log } from './util';
 type CalendarShotProps = {};
 
+var Skia;
 export default function CalendarShot({}: CalendarShotProps) {
   const [eventHash, setEventHash] = useState<number>();
   const ref = useRef<ViewShotRef>(undefined);
   const { days } = useContext(CalendarStoreContext);
 
-  const takeSnapshot = useCallback(() => {
-    ref.current
-      ?.capture()
-      .then(async uri => {
-        const fileURI = new URL(uri);
+  const { width, height } = useWindowDimensions();
+  const takeSnapshot = useCallback(async () => {
+    try {
+      if (!Skia) {
+        Skia = Foo;
+      }
+      const surface = makeOffscreenSurface(width, height);
+      const image = await drawOffscreen(surface, <DayCalendar />);
 
-        const lockScreen = '/sdcard/MyStyle/test-capture-1.png';
-        await RNFS.copyFile(fileURI.pathname, lockScreen);
+      console.log(await image.encodeToBase64());
 
-        // @ts-ignore
-        const r1 = await NativeLockScreenBridge.setLockScreen(lockScreen);
-      })
-      .catch(console.error);
-  }, []);
+      debugger;
+      /*
+      const lockScreen = '/sdcard/MyStyle/test-capture-1.png';
+      await RNFS.copyFile(fileURI.pathname, lockScreen);
+
+      // @ts-ignore
+      const r1 = await NativeLockScreenBridge.setLockScreen(lockScreen); */
+    } catch (err) {
+      console.log(err);
+    }
+  }, [width, height, eventHash]);
+
+  useEffect(() => {
+    let hashString = '';
+    days?.forEach(day => {
+      day.forEach(e => {
+        const toHash = [e.summary, e.end.date, e.startTimestamp];
+        hashString += toHash.map(c => (c ?? '').toString()).join(':');
+      });
+    });
+
+    if (hashString != '') {
+      const hash = generateHash(hashString);
+      log('event hash changed, taking snapshot...');
+      takeSnapshot();
+      setEventHash(hash);
+    }
+  }, [days, eventHash]);
 
   const eventHashCallback = useCallback(
     (hash: number) => {
@@ -39,21 +69,5 @@ export default function CalendarShot({}: CalendarShotProps) {
     [eventHash, takeSnapshot],
   );
 
-  return (
-    <ViewShot ref={ref} style={styles.viewShotContainer}>
-      <DayCalendar setEventHash={eventHashCallback} />
-    </ViewShot>
-  );
+  return <></>;
 }
-
-const styles = StyleSheet.create({
-  viewShotContainer: {
-    position: 'absolute',
-    height: '100%',
-    width: '100%',
-    left: 400000,
-    top: 40000,
-    padding: 40,
-    backgroundColor: '#ffffff',
-  },
-});

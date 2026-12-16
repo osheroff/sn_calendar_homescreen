@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import { matchFont, Skia } from 'react-native-skia';
+import { matchFont, SkFont, Skia } from 'react-native-skia';
 import { CalendarDay } from './CalendarStore';
 import { formatEventLength } from './Event';
 import { log } from './util';
@@ -9,7 +9,7 @@ const s = {
   dayOfWeek: {
     fontFamily,
     fontSize: 20,
-    color: '#999',
+    color: '#999999',
   },
   dateHeader: {
     fontFamily,
@@ -17,33 +17,44 @@ const s = {
     fontWeight: 600,
     marginTop: 15,
     marginBottom: 8,
+    color: '#000000',
   },
   eventTime: {
     fontFamily: 'monospace',
     fontSize: 24,
-    color: '#666',
+    color: '#666666',
     marginTop: 20,
   },
-  eventSummary: { fontFamily, fontSize: 24, color: '#000' },
+  eventSummary: { fontFamily, fontSize: 24, color: '#000', marginTop: 20 },
   eventDetails: { fontFamily, fontSize: 24, color: '#666', marginTop: 10 },
 };
 
-function eventsByDay(days: CalendarDay[], pageHeight: number) {
-  if (days === undefined) return days;
-  const dayHeight =
-    s.dayOfWeek.fontSize +
-    s.dateHeader.fontSize +
-    s.dateHeader.marginTop +
-    s.dateHeader.marginBottom;
-  const eventHeight = s.eventTime.fontSize * 2 + s.eventTime.marginTop;
-  const allDayHeight = eventHeight - s.eventTime.fontSize;
+type FontClass = {
+  fontFamily: string;
+  fontSize: number;
+  color: string;
+  marginTop?: number;
+  marginBottom?: number;
+  font?: SkFont;
+};
 
-  let totalHeight = 100;
+function calcHeight(f: FontClass): number {
+  return f.fontSize + (f.marginTop ?? 0) + (f.marginBottom ?? 0);
+}
+
+export function eventsByDay(days: CalendarDay[], pageHeight: number) {
+  if (days === undefined) return days;
+
+  const dayHeight = calcHeight(s.dayOfWeek) + calcHeight(s.dateHeader) + 40;
+  const eventHeight = calcHeight(s.eventTime) + calcHeight(s.eventDetails);
+  const allDayHeight = calcHeight(s.eventTime);
+
+  let totalHeight = 40;
 
   return days
     .map(day =>
       day.filter((event, index) => {
-        let height = 0;
+        let height = 20;
         if (index == 0) height += dayHeight;
         if (event.end.date) {
           height += allDayHeight;
@@ -69,60 +80,63 @@ export default function drawOffscreen(
     return;
   }
 
-  const events = eventsByDay(days, height);
+  const fonts = Object.fromEntries(
+    Object.entries(s).map(([key, dict]) => {
+      const newDict = { ...dict, font: matchFont(dict) };
+      return [key, newDict];
+    }),
+  );
 
   const paint = Skia.Paint();
-  const [lightGray, white, black, darkGray] = [
-    Skia.Color('#999999'),
-    Skia.Color('#ffffff'),
-    Skia.Color('#000000'),
-    Skia.Color('#666666'),
-  ];
 
   // white background
-  paint.setColor(white);
+  paint.setColor(Skia.Color('#ffffff'));
   canvas.drawRect({ x: 0, y: 0, width: width, height: height }, paint);
 
   let nextHeight = 0;
 
-  const dayOfWeekFont = matchFont(s.dayOfWeek);
-  const dateFont = matchFont(s.dateHeader);
-  const eventTimeFont = matchFont(s.eventTime);
-  const eventSummaryFont = matchFont(s.eventSummary);
-
-  events.forEach((day, index) => {
+  days.forEach((day, index) => {
     const e = day[0];
     const dt = new Date(e.startTimestamp ?? 0);
     const dayOfWeek = format(dt, 'EEEE').toUpperCase();
     const dayAndMonth = format(dt, 'd LLLL');
+
     const bumpY = (...h: number[]) => {
       nextHeight += h.reduce((a, b) => a + b, 0);
       return nextHeight;
+    };
+
+    const drawText = (
+      text: string,
+      font: FontClass,
+      x?: number,
+      saveY?: boolean,
+    ) => {
+      if (!font.font) {
+        return;
+      }
+      const savedY = nextHeight;
+      paint.setColor(Skia.Color(font.color));
+      canvas.drawText(
+        text,
+        x ?? 0,
+        bumpY(font.marginTop ?? 0, font.fontSize),
+        paint,
+        font.font,
+      );
+
+      bumpY(font.marginBottom ?? 0);
+      if (saveY) nextHeight = savedY;
     };
 
     if (index > 0) {
       bumpY(40);
     }
 
-    paint.setColor(lightGray);
-    canvas.drawText(
-      dayOfWeek,
-      0,
-      bumpY(s.dayOfWeek.fontSize),
-      paint,
-      dayOfWeekFont,
-    );
+    drawText(dayOfWeek, fonts.dayOfWeek);
+    drawText(dayAndMonth, fonts.dateHeader);
 
-    paint.setColor(black);
-    canvas.drawText(
-      dayAndMonth,
-      0,
-      bumpY(s.dateHeader.fontSize, s.dateHeader.marginTop),
-      paint,
-      dateFont,
-    );
-
-    paint.setColor(darkGray);
+    paint.setColor(Skia.Color('#666666'));
     canvas.drawLine(
       0,
       bumpY(s.dateHeader.marginBottom),
@@ -151,34 +165,22 @@ export default function drawOffscreen(
         bumpY(20);
       }
 
-      paint.setColor(black);
-      canvas.drawText(
-        startTime,
-        0,
-        bumpY(s.eventTime.marginTop, s.eventTime.fontSize),
-        paint,
-        eventTimeFont,
-      );
-
-      canvas.drawText(e.summary, 160, bumpY(0), paint, eventSummaryFont);
+      drawText(startTime, fonts.eventTime, 0, true);
+      drawText(e.summary, fonts.eventSummary, 160);
 
       if (length) {
-        paint.setColor(darkGray);
-        canvas.drawText(
-          length,
-          160,
-          bumpY(s.eventDetails.fontSize, s.eventDetails.marginTop),
-          paint,
-          eventSummaryFont,
-        );
+        paint.setColor(Skia.Color('#666666'));
+
+        drawText(length, fonts.eventDetails, 160);
       }
 
       if (index < day.length - 1) {
-        paint.setColor(lightGray);
+        paint.setColor(Skia.Color('#999999'));
         canvas.drawLine(0, bumpY(30), width, bumpY(0), paint);
       }
     });
   });
+
   surface?.flush();
   return surface?.makeImageSnapshot();
 }

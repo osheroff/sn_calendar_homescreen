@@ -17,7 +17,6 @@ import {
 import { TokenContext, useTokenState } from './src/google';
 import { getPermissions, log } from './src/util';
 
-import CalendarShot from './src/CalendarShot';
 import Header from './src/Header';
 import MainView from './src/MainView';
 
@@ -48,7 +47,6 @@ export function App(): React.JSX.Element {
       } else if (creds) {
         setAppState(AppState.ChooseCalendars);
       } else {
-        console.log('needs login');
         setAppState(AppState.NeedsLogin);
       }
     };
@@ -67,7 +65,6 @@ export function App(): React.JSX.Element {
       calendarStoreState.refresh();
     }, REFRESH_INTERVAL_MINUTES * 60 * 1000);
     return () => {
-      log('clearing timer');
       clearInterval(timer);
     };
   }, [calendarStoreState.refresh]);
@@ -75,7 +72,6 @@ export function App(): React.JSX.Element {
   return (
     <TokenContext value={tokenState}>
       <CalendarStoreContext value={calendarStoreState}>
-        {appState == AppState.Main && <CalendarShot />}
         <View style={styles.appContainer}>
           <Header
             setAppState={setAppState}

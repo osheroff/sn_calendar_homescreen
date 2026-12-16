@@ -1,8 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 import { AppState } from '../AppState';
 import CalendarChoice from './CalendarChoice';
-import { DayCalendar } from './DayCalendar';
 import DeviceAuth from './DeviceAuth';
+import { NewDayCalendar } from './NewDayCalendar';
 
 type MainViewProps = {
   appState: AppState;
@@ -26,7 +26,11 @@ export function MainView({
             <CalendarChoice close={() => setAppState(AppState.Main)} />
           </View>
         )}
-        {appState == AppState.Main && <DayCalendar />}
+        {appState == AppState.Main && (
+          <View style={{ flex: 1 }}>
+            <NewDayCalendar />
+          </View>
+        )}
       </View>
     </>
   );
