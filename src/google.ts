@@ -43,6 +43,11 @@ export type ErrorResponse = {
   error: string;
 };
 
+export type FetchFunction = (
+  input: string | URL | Request,
+  init: RequestInit,
+) => Promise<Response>;
+
 const GOOGLE_OAUTH_APP_GUID = '234957463934-mlvh9qf06lrnad6taj1g0csuo5u3j7br';
 const config = {
   issuer: 'https://accounts.google.com',

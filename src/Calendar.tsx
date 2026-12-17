@@ -1,3 +1,5 @@
+import { FetchFunction } from './google';
+
 export type Calendar = {
   summary: string;
   description: string;
@@ -6,7 +8,7 @@ export type Calendar = {
   snEnabled: boolean;
 };
 
-export async function getCalendars(fetchWithRefresh) {
+export async function getCalendars(fetchWithRefresh: FetchFunction) {
   const result = await fetchWithRefresh(
     'https://www.googleapis.com/calendar/v3/users/me/calendarList',
     {
